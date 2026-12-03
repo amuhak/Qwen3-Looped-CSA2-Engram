@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "looped-qwen3"
+version = "0.1.0"
+description = "Looped + CSA2 + Engram upcycling on Qwen/Qwen3-0.6B-Base"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4.0",
+    "transformers>=4.51.0",
+    "safetensors>=0.4.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
