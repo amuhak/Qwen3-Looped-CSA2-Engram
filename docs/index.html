@@ -41,18 +41,19 @@
       --bg-code: #0f172a;
       --ink: #0f172a;
       --ink-secondary: #475569;
-      --ink-muted: #64748b;
+      --ink-muted: #5b6b7f;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
       --accent: #2563eb;
       --accent-soft: rgba(37, 99, 235, 0.09);
-      --emerald: #059669;
-      --emerald-soft: rgba(5, 150, 105, 0.10);
+      --emerald: #047857;
+      --emerald-soft: rgba(4, 120, 87, 0.10);
       --violet: #7c3aed;
       --violet-soft: rgba(124, 58, 237, 0.10);
-      --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.10);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.10);
       --slate: #64748b;
+      --on-fill: #ffffff;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
       --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
       --radius: 14px;
@@ -82,6 +83,7 @@
       --amber: #fbbf24;
       --amber-soft: rgba(251, 191, 36, 0.14);
       --slate: #94a3b8;
+      --on-fill: #0b1220;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
       --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
     }
@@ -107,6 +109,7 @@
         --amber: #fbbf24;
         --amber-soft: rgba(251, 191, 36, 0.14);
         --slate: #94a3b8;
+        --on-fill: #0b1220;
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
         --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
       }
@@ -163,7 +166,7 @@
       background: linear-gradient(135deg, var(--accent), var(--violet));
       display: grid;
       place-items: center;
-      color: #fff;
+      color: var(--on-fill);
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 600;
@@ -684,7 +687,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      color: var(--on-fill);
       font-family: var(--mono);
       font-size: 0.7rem;
       font-weight: 600;
@@ -715,7 +718,7 @@
     }
     .niah-cell {
       background: var(--emerald);
-      color: #ffffff;
+      color: var(--on-fill);
       border-radius: 8px;
       padding: 10px 6px;
       text-align: center;
