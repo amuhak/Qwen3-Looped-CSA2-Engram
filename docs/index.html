@@ -821,6 +821,103 @@
       :root:not([data-theme="light"]) .quant-img-dark { display: block !important; }
     }
 
+    /* Quickstart command box & Plain-English TL;DR */
+    .quickstart-bar {
+      margin-top: 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .quickstart-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+    .quickstart-cmd {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--ink);
+      word-break: break-all;
+    }
+    .copy-cmd-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .copy-cmd-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .tldr-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+    @media (max-width: 820px) { .tldr-grid { grid-template-columns: 1fr; } }
+    .tldr-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+    }
+    .tldr-card strong { display: block; font-size: 0.92rem; margin-bottom: 5px; color: var(--ink); }
+    .tldr-card p { margin: 0; font-size: 0.84rem; color: var(--ink-secondary); line-height: 1.55; }
+
+    /* Collapsible Academic Deep-Dive Accordions */
+    details.deep-dive {
+      margin-top: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    details.deep-dive > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      color: var(--ink);
+      user-select: none;
+      transition: background 0.15s;
+    }
+    details.deep-dive > summary::-webkit-details-marker { display: none; }
+    details.deep-dive > summary:hover { background: var(--bg-subtle); }
+    details.deep-dive > summary::after {
+      content: "Show details ▾";
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    details.deep-dive[open] > summary { border-bottom: 1px solid var(--border); }
+    details.deep-dive[open] > summary::after { content: "Hide details ▴"; }
+    .deep-dive-body { padding: 20px 22px; }
+
     footer {
       padding: 40px 0 56px;
       color: var(--ink-muted);
@@ -873,45 +970,70 @@
       </h1>
 
       <p class="hero-subtitle">
-        A unified recurrent-depth, sparse-memory, and conditional-lookup upcycling of <strong>Qwen3-0.6B-Base</strong> scaled to <strong>20B scrubbed tokens</strong>. At a matched <strong>6B-token</strong> budget, combining <strong>R=3 Depth-V2 recurrent looping</strong>, <strong>cross-loop CSA2 sparse attention with Triton FP4 KV caching (10.67× compression)</strong>, and <strong>Engram n-gram memory</strong> cuts 8K perplexity by <strong>10.7%</strong> and lifts 4-permutation GPQA by <strong>+2.77%</strong> over an iso-recipe Dense R=1 control. Scaling to <strong>20B tokens</strong> with unified multi-turn SFT, Dr. GRPO, and <strong>Ouro Stage II early-exit calibration</strong> drives 8K PPL below 3.0 (<strong>2.96 / 2.98</strong>), HumanEval to <strong>47.6%</strong>, MBPP to <strong>48.6%</strong>, and BFCL v3 AST to <strong>61.3%</strong>—while running up to <strong>2.55× faster</strong> at test time on H200.
+        We upcycled <strong>Qwen3-0.6B-Base</strong> by letting its middle 20 layers <strong>loop up to 3 times per token</strong>, adding a fast <strong>512M n-gram lookup table</strong> for static facts, and compressing cross-loop KV memory by <strong>10.67×</strong>—then ported the full architecture to <strong>llama.cpp</strong>. The result is a <strong>0.72 GB</strong> local model (<code>Q4_K_M</code> imatrix) that beats a dense Qwen3-0.6B baseline on perplexity, coding, and tool calling while skipping extra loops on easy tokens for up to <strong>2.55× faster decoding</strong>.
       </p>
 
       <div class="hero-actions">
         <a class="btn primary" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener">Download GGUFs (HF)</a>
-        <a class="btn" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener">Safetensors Weights (HF)</a>
+        <a class="btn" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener">Safetensors Weights</a>
         <a class="btn" href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener">GitHub Code</a>
         <a class="btn" href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener">llama.cpp Port</a>
-        <a class="btn" href="#quantization">Imatrix GGUF Benchmarks</a>
+        <a class="btn" href="#quantization">GGUF Benchmarks</a>
+      </div>
+
+      <!-- Plain-English 3-Point TL;DR -->
+      <div class="tldr-grid">
+        <div class="tldr-card">
+          <strong>1. Think Deeper Without Bigger Weights</strong>
+          <p>Runs the middle 20 layers up to 3× (68 effective layers from a 0.6B backbone) and stops early on easy tokens—saving compute automatically.</p>
+        </div>
+        <div class="tldr-card">
+          <strong>2. Look Up Facts Instead of Memorizing</strong>
+          <p>Offloads common 2- and 3-word patterns to a deterministic 512M hash table fetched once per token, freeing the main layers for reasoning.</p>
+        </div>
+        <div class="tldr-card">
+          <strong>3. No 3× KV Cache Blowup</strong>
+          <p>Loop 1 writes a compressed 4-bit KV cache; Loops 2 &amp; 3 re-query it with zero new KV bytes written (~805 MB total KV at 16K context in llama.cpp).</p>
+        </div>
+      </div>
+
+      <!-- 1-Line Local Quickstart -->
+      <div class="quickstart-bar">
+        <div>
+          <div class="quickstart-label">Run Locally with llama.cpp (qwen3-looped branch)</div>
+          <div class="quickstart-cmd" id="qsCmd">llama-server -m qwen3looped-Q4_K_M-imatrix-compact.gguf -c 16384 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --port 8001</div>
+        </div>
+        <button class="copy-cmd-btn" id="copyQsBtn" type="button">Copy command</button>
       </div>
 
       <!-- Hero KPI Bento -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">8K Pretrain Val PPL (FP4)</div>
-          <div class="kpi-value">2.96 <span style="font-size:1.1rem;color:var(--ink-muted)">/ 2.98</span></div>
-          <div class="kpi-delta">▼ -17.6% / -17.1% vs. 6B Dense (3.60)</div>
-          <div class="kpi-sub">Sub-3.00 perplexity at 8K context under <strong>10.67×</strong> packed Triton FP4 KV (Pre-RL 2.9639 / Post-RL 2.9827; iso-token 6B Looped hits 3.2126, -10.7%).</div>
+          <div class="kpi-label">Compact GGUF Size</div>
+          <div class="kpi-value">0.72 <span style="font-size:1.1rem;color:var(--ink-muted)">GB</span></div>
+          <div class="kpi-delta">▲ 95.2% BF16 Recovery (90.5% Top-1)</div>
+          <div class="kpi-sub"><code>Q4_K_M-imatrix-compact</code> (4-bit Engram). Need near-lossless? <code>Q8_0</code> is 1.37 GB (98.2% Top-1, 0.0015 KL).</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">HumanEval &amp; MBPP (pass@1)</div>
-          <div class="kpi-value">47.6% <span style="font-size:1.1rem;color:var(--ink-muted)">/ 48.6%</span></div>
-          <div class="kpi-delta">▲ +8.54% HumanEval · +7.39% MBPP</div>
-          <div class="kpi-sub">20B Post-RL hits <strong>47.56%</strong> HumanEval (+8.54% vs 6B Dense 39.02%); 20B Pre-RL Unified SFT hits <strong>48.64%</strong> MBPP (+7.39% vs 41.25%).</div>
+          <div class="kpi-label">Coding (HumanEval)</div>
+          <div class="kpi-value">47.6%</div>
+          <div class="kpi-delta">▲ +8.5% over 6B Dense · MBPP 48.6%</div>
+          <div class="kpi-sub">8K validation perplexity also drops <strong>17.6%</strong> (3.60 → <strong>2.96</strong> Pre-RL / 2.98 Post-RL) under 10.67× FP4 KV.</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">BFCL v3 AST Tool Calling</div>
-          <div class="kpi-value">61.3% <span style="font-size:1.1rem;color:var(--ink-muted)">/ 58.5%</span></div>
-          <div class="kpi-delta">▲ +36.25% / +33.50% via Unified SFT</div>
-          <div class="kpi-sub"><strong>96.8%</strong> valid AST schema rate via unified multi-turn SFT + QR special-token norm rescue (vs. 25.0% on both 6B baselines and 46.0% on souped SFT).</div>
+          <div class="kpi-label">Tool Calling (BFCL v3)</div>
+          <div class="kpi-value">61.3%</div>
+          <div class="kpi-delta">▲ 96.8% Valid JSON / Schema Rate</div>
+          <div class="kpi-sub">Pre-RL Unified SFT hits 61.3% (Post-RL: 58.5%), up from 25.0% on single-turn SFT baselines.</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">H200 Adaptive Decode Speed</div>
-          <div class="kpi-value">90.9 <span style="font-size:1.1rem;color:var(--ink-muted)">tok/s</span></div>
-          <div class="kpi-delta">▲ 2.55× Real Wall-Clock Speedup</div>
-          <div class="kpi-sub">Ouro-calibrated <code>q=0.5</code> vs fixed R=3 (35.6 tok/s @ B=1, L=2K) with bit-exact prefill parity (<code>diff = 0.0</code>).</div>
+          <div class="kpi-label">Adaptive Early-Exit</div>
+          <div class="kpi-value">2.55×</div>
+          <div class="kpi-delta">▲ 90.9 tok/s on H200 (vs. 35.6 fixed R=3)</div>
+          <div class="kpi-sub">Averages <strong>1.22 loops/token</strong> at <code>q=0.5</code> while slightly beating fixed 3-loop GSM8K accuracy (51.6% vs 51.2%).</div>
         </div>
       </div>
     </div>
@@ -920,10 +1042,10 @@
   <!-- Section 1: Benchmarks -->
   <section id="benchmarks">
     <div class="container">
-      <div class="section-eyebrow">01 · Evaluation Suite</div>
-      <h2 class="section-title">Flagship Results Across Code, Tool Use, Math &amp; Science</h2>
+      <div class="section-eyebrow">01 · Benchmarks</div>
+      <h2 class="section-title">How It Performs Across Code, Tool Use, Math &amp; Science</h2>
       <p class="section-lead">
-        We report two clean comparison axes in full <code>sparse_fp4</code> mode (10.67× global KV compression): an <strong>iso-token 6B architecture control</strong> (<strong>6B Looped Joint-KL</strong> vs. <strong>6B Dense R=1</strong>, identical data &amp; SFT recipe), and our <strong>20B scale-up</strong> (<strong>20B Pre-RL Unified SFT</strong> and <strong>20B Post-RL GRPO-Best + Ouro</strong>).
+        To keep comparisons honest, we include a <strong>matched 6B-token dense control</strong> (same data &amp; SFT recipe as 6B Looped to isolate the architecture) alongside our <strong>20B-token flagships</strong> (Pre-RL Unified SFT and Post-RL + Early-Exit), all evaluated with 10.67× FP4 KV compression enabled.
       </p>
 
       <!-- Interactive Grouped Benchmark Panel -->
@@ -1018,15 +1140,12 @@
         </div>
       </div>
 
-      <!-- Full Master Comparison Table -->
-      <div class="panel" style="margin-top:20px;">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">Master Evaluation Matrix — Iso-Token 6B Controls &amp; 20B Flagships</h3>
-            <p class="panel-subtitle">All Looped+CSA2+Engram runs use full <code>sparse_fp4</code> mode (10.67× KV compression); 6B Dense R=1 uses full dense BF16 KV. Compare 6B Looped vs. 6B Dense for pure architecture isolation, and 20B columns for full scale-up + unified SFT + GRPO.</p>
-          </div>
-        </div>
-        <div class="table-wrap">
+      <!-- Full Master Comparison Table (Collapsible for non-academic readability) -->
+      <details class="deep-dive">
+        <summary>Full 13-Benchmark Evaluation Matrix &amp; Transparency Notes</summary>
+        <div class="deep-dive-body">
+          <p class="panel-subtitle" style="margin:0 0 14px;">All Looped+CSA2+Engram runs use full <code>sparse_fp4</code> mode (10.67× KV compression); 6B Dense R=1 uses full dense BF16 KV. Compare 6B Looped vs. 6B Dense for pure architecture isolation, and 20B columns for full scale-up + unified SFT + GRPO.</p>
+          <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1147,19 +1266,20 @@
           </table>
         </div>
         <div class="callout">
-          <strong>Scientific Transparency Note:</strong> (1) The <strong>6B Dense R=1</strong> and <strong>6B Looped</strong> columns share the exact same 6B pretraining + chat-reasoning SFT recipe (isolating architecture), whereas the <strong>20B</strong> columns combine 3.3× more pretraining tokens with unified multi-turn SFT (which drives the BFCL jump from 25.0% → 61.25%). (2) On MATH-500 Think-2048, GRPO lengthened chain-of-thought traces so <code>52.2%</code> hit the 2,048-token cap before closing <code>&lt;/think&gt;</code> (<code>23.6%</code> std / <code>29.6%</code> FastDec); in matched No-Think mode (<code>cap=1024</code>, 16.2% truncation), the exact same 20B Post-RL checkpoint scores <strong>34.80%</strong> (+1.80% R=3 vs R=1). (3) Because 20B Stage 2 trained exclusively at <code>L=8192</code> (unlike 6B Looped which included 16K/32K Stage-2 steps), 20B hits 100% 16K single-needle NIAH and 68.75% 8K RULER while 16K/32K multi-key RULER (15.6% / 0.0%) shows the need for 16K/32K Stage-2 exposure.
+          <strong>Transparency Notes:</strong> (1) <strong>6B Dense R=1</strong> and <strong>6B Looped</strong> use the exact same 6B pretraining + chat SFT recipe to isolate the architecture, while the <strong>20B</strong> runs add 3.3× more tokens and unified multi-turn SFT (which drives the BFCL jump from 25% → 61.3%). (2) RL lengthened <code>&lt;think&gt;</code> chains so 52% hit a 2,048-token cap on MATH-500 Think mode; in No-Think mode (cap 1024), the same checkpoint scores <strong>34.80%</strong> (+1.8% from looping). (3) Because 20B Stage 2 trained at 8K context, single-needle NIAH generalizes cleanly to 16K (100%) while multi-key RULER drops beyond 8K (15.6% at 16K).
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   </section>
 
   <!-- Section 2: Architecture Blueprint -->
   <section id="architecture">
     <div class="container">
-      <div class="section-eyebrow">02 · System Architecture</div>
-      <h2 class="section-title">Three Synergistic Mechanisms, Zero Base-Model Degradation</h2>
+      <div class="section-eyebrow">02 · How It Works</div>
+      <h2 class="section-title">Three Ideas That Reinforce Each Other</h2>
       <p class="section-lead">
-        Rather than training from scratch, we upcycle all 28 layers of <code>Qwen/Qwen3-0.6B-Base</code> (preserving its exact <code>q_proj: 1024→2048</code> QK-Norm GQA geometry and 151,936 tokenizer) with a strict <strong>Step-0 Parity Invariant</strong> (<code>max_logit_diff = 0.0</code> in BF16 at R=1).
+        Instead of training from scratch, we start from <code>Qwen/Qwen3-0.6B-Base</code> with all 28 layers intact—at step 0 with 1 loop, it produces the <strong>exact same logits</strong> as the base model (<code>max diff = 0.0</code>), then gradually learns to use looping, lookup memory, and sparse KV.
       </p>
 
       <!-- Architectural Flow SVG -->
@@ -1293,13 +1413,13 @@
     </div>
   </section>
 
-  <!-- Section 3: Depth Scaling & Interactive Pareto -->
+      <!-- Section 3: Depth Scaling & Interactive Pareto -->
   <section id="pareto">
     <div class="container">
-      <div class="section-eyebrow">03 · Adaptive Test-Time Compute</div>
-      <h2 class="section-title">Real H200 Early-Exit Speedups &amp; Paired Depth Scaling</h2>
+      <div class="section-eyebrow">03 · Adaptive Speed</div>
+      <h2 class="section-title">Spend Extra Loops Only on Hard Tokens</h2>
       <p class="section-lead">
-        Stage 4B Ouro Stage II Exit Calibration freezes 100% of the backbone and trains only the <code>1,025</code>-parameter exit gate, shifting hard-minus-easy token loop allocation from <code>-0.044</code> to <strong><code>+0.081</code> (SFT)</strong> / <strong><code>+0.122</code> (Step-100)</strong> and unlocking real wall-clock speedups on NVIDIA H200.
+        Not every token needs 68 layers of thinking. After freezing the whole model, we train a tiny <code>1,025</code>-parameter exit gate that lets easy tokens exit after Loop 1 while hard reasoning tokens keep looping—delivering up to <strong>2.55× real wall-clock speedup</strong> on H200.
       </p>
 
       <!-- Interactive Pareto Explorer -->
@@ -1635,15 +1755,12 @@
         </div>
       </div>
 
-      <!-- 2x2 De-confounded Ablation Matrix -->
-      <div class="panel" style="margin-top:20px;">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">De-Confounded 2×2 CSA2 Ablation Study (6B Controlled Study)</h3>
-            <p class="panel-subtitle">Isolating Joint Indexer KL Regularization (<code>w=0.25</code>) vs. Local-KV Refresh (<code>csa2_refresh_local_kv</code>) before scaling to 20B tokens</p>
-          </div>
-        </div>
-        <div class="table-wrap">
+      <!-- 2x2 De-confounded Ablation Matrix (Collapsible Deep Dive) -->
+      <details class="deep-dive">
+        <summary>Ablation Study: Why Joint Indexer Regularization Was Needed (6B Controlled Study)</summary>
+        <div class="deep-dive-body">
+          <p class="panel-subtitle" style="margin:0 0 14px;">Isolating Joint Indexer KL Regularization (<code>w=0.25</code>) vs. Local-KV Refresh (<code>csa2_refresh_local_kv</code>) before scaling to 20B tokens.</p>
+          <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -1696,46 +1813,47 @@
             </tbody>
           </table>
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   </section>
 
   <!-- Section 5: Training Pipeline & Compute Breakdown -->
   <section id="training">
     <div class="container">
-      <div class="section-eyebrow">05 · Training Recipe &amp; Compute</div>
-      <h2 class="section-title">Four-Stage Upcycling Pipeline</h2>
+      <div class="section-eyebrow">05 · Training</div>
+      <h2 class="section-title">How We Trained It (4 Stages)</h2>
       <p class="section-lead">
-        Every training and evaluation run was executed on NVIDIA H200 / H100 GPUs with deterministic resumability, 13-gram benchmark decontamination (<code>480</code> verbatim leaks removed across <code>14.0B</code> unseen tokens), and <code>FP32MasterAdamW</code> optimizer precision.
+        Turning on looping, sparse attention, and 4-bit KV all at once makes training unstable. Instead, we activated each mechanism one stage at a time on decontaminated Nemotron data—spending <strong>266 GPU-h</strong> on the final 20B flagship run (and 522 GPU-h on earlier 6B ablations and controls).
       </p>
 
       <div class="pipeline">
         <div class="stage-card">
-          <span class="stage-tag">STAGE 1 · 20.0B TOKENS</span>
-          <h4>Looped + Engram Scale-Up</h4>
-          <p>Compiled BF16 + <code>cut_ce</code> Depth-V2 pretraining across <code>14.0B</code> additional scrubbed Nemotron tokens (ClimbMix, Math, Code) with LR step-down and frozen exit gate.</p>
-          <div class="stage-stat">163.88 GPU-h · 0 NaNs<br/>Held-out PPL = 3.5125 · R3&gt;R1 MMLU</div>
+          <span class="stage-tag">STAGE 1 · 20B TOKENS</span>
+          <h4>Looping + Engram Pretraining</h4>
+          <p>Trained the 3-loop core and 512M Engram hash table on Nemotron web, math, and code data with standard dense attention.</p>
+          <div class="stage-stat">163.9 GPU-h · 0 NaNs<br/>Held-out PPL = 3.51 · R3 &gt; R1</div>
         </div>
 
         <div class="stage-card">
           <span class="stage-tag">STAGE 2 · 0.8B TOKENS</span>
-          <h4>CSA2 Sparse Activation</h4>
-          <p>Stage 2A indexer KL warmup (<code>8.80 → 0.116</code>) followed by Stage 2B cross-loop <code>Full → Reindex</code> sparse training under joint indexer KL (<code>w=0.25</code>).</p>
-          <div class="stage-stat">30.62 GPU-h · 3.00× KV<br/>8K/16K NIAH 100% · Recall@1024 0.692</div>
+          <h4>Cross-Loop Sparse KV (CSA2)</h4>
+          <p>Warmed up the lightweight Top-K token indexer, then switched Loops 2–3 to reuse Loop 1's KV cache with fresh sparse queries.</p>
+          <div class="stage-stat">30.6 GPU-h · 3× KV cut<br/>8K &amp; 16K NIAH 100%</div>
         </div>
 
         <div class="stage-card">
-          <span class="stage-tag">STAGE 3A + 3B · 0.95B</span>
-          <h4>FP4 QAT + Unified SFT</h4>
-          <p>0.50B FP4 QAT WSD cooldown followed by 1.0 epoch on <code>445.6M</code> tokens of unified multi-turn chat, reasoning, code &amp; tool-use SFT with QR special-token norm rescue (<code>im_end 0.20 → 0.485</code>).</p>
-          <div class="stage-stat">51.04 GPU-h · 10.67× KV<br/>8K PT PPL 2.96 · BFCL 61.3% · MBPP 48.6%</div>
+          <span class="stage-tag">STAGE 3 · 0.95B TOKENS</span>
+          <h4>4-Bit KV QAT + Unified SFT</h4>
+          <p>Added 4-bit FP4 KV training during cooldown, followed by unified multi-turn chat, reasoning, coding, and tool-use SFT.</p>
+          <div class="stage-stat">51.0 GPU-h · 10.67× KV cut<br/>8K PPL 2.96 · BFCL 61.3%</div>
         </div>
 
         <div class="stage-card">
-          <span class="stage-tag">STAGE 4A + 4B · RL + OURO</span>
+          <span class="stage-tag">STAGE 4 · RL + EARLY EXIT</span>
           <h4>Dr. GRPO + Exit Calibration</h4>
-          <p>100 steps decoupled-LR Dr. GRPO (<code>3e-6 / 1.2e-5</code>, <code>kl=0.02</code>, R=1 prompt screening) + 250-step Ouro Stage II exit-gate calibration (frozen backbone).</p>
-          <div class="stage-stat">20.47 GPU-h (incl. Stage 4 evals)<br/>HumanEval 47.6% · 2.55× H200 speedup</div>
+          <p>100 steps of math RL lifted coding (+5.5% HumanEval) &amp; 8K RULER (+15.6%); then a 250-step frozen-backbone pass calibrated early exit.</p>
+          <div class="stage-stat">20.5 GPU-h (incl. evals)<br/>HumanEval 47.6% · 2.55× speed</div>
         </div>
       </div>
 
@@ -2138,6 +2256,21 @@
       renderPareto(btn.dataset.q);
     });
     renderPareto("0.5");
+
+    // Copy Quickstart Command
+    const copyQsBtn = document.getElementById("copyQsBtn");
+    if (copyQsBtn) {
+      copyQsBtn.addEventListener("click", async () => {
+        const txt = document.getElementById("qsCmd").textContent;
+        try {
+          await navigator.clipboard.writeText(txt);
+          copyQsBtn.textContent = "Copied!";
+          setTimeout(() => { copyQsBtn.textContent = "Copy command"; }, 1800);
+        } catch {
+          copyQsBtn.textContent = "Select to copy";
+        }
+      });
+    }
   </script>
 </body>
 </html>
