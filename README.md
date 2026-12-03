@@ -9,8 +9,8 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/quant_benchmarks_github_dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="docs/quant_benchmarks_unsloth.png">
-  <img alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks" src="docs/quant_benchmarks_unsloth.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/quant_benchmarks_light.png">
+  <img alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks" src="docs/quant_benchmarks_light.png">
 </picture>
 
 ---
