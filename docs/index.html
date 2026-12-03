@@ -787,6 +787,22 @@
     }
     .callout strong { color: var(--ink); }
 
+    .quant-chart-wrap {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      overflow: hidden;
+    }
+    .quant-chart-wrap img { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .quant-img-dark { display: none !important; }
+    [data-theme="dark"] .quant-img-light { display: none !important; }
+    [data-theme="dark"] .quant-img-dark { display: block !important; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .quant-img-light { display: none !important; }
+      :root:not([data-theme="light"]) .quant-img-dark { display: block !important; }
+    }
+
     footer {
       padding: 40px 0 56px;
       color: var(--ink-muted);
@@ -1785,8 +1801,9 @@
           <a class="pill emerald" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener" style="text-decoration:none;">Download GGUFs →</a>
         </div>
 
-        <div style="background:#ffffff;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;overflow:hidden;">
-          <img src="quant_benchmarks_unsloth.png" alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks (Q8_0 to 1-bit / Ternary)" style="width:100%;height:auto;display:block;border-radius:6px;" />
+        <div class="quant-chart-wrap">
+          <img class="quant-img-light" src="quant_benchmarks_unsloth.png" alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks (Light Mode)" />
+          <img class="quant-img-dark" src="quant_benchmarks_unsloth_dark.png" alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks (Dark Mode)" />
         </div>
 
         <div class="grid-3" style="margin-top:18px;">

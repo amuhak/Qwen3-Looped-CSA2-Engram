@@ -7,7 +7,11 @@
 - **Imatrix GGUFs (`BF16` → `Q8_0` → `Q4_K_M-compact` → `IQ1_S`):** [`amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF`](https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF)
 - **`llama.cpp` Port:** [`amuhak/llama.cpp-qwen3-looped`](https://github.com/amuhak/llama.cpp-qwen3-looped) (branch `qwen3-looped`)
 
-![Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks](docs/quant_benchmarks_unsloth.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/quant_benchmarks_github_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/quant_benchmarks_unsloth.png">
+  <img alt="Qwen3-Looped-CSA2-Engram-0.6B Imatrix GGUF Benchmarks" src="docs/quant_benchmarks_unsloth.png">
+</picture>
 
 ---
 
