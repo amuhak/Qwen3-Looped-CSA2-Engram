@@ -2,7 +2,7 @@
 
 **Recurrent-depth, cross-loop sparse-KV, and conditional-memory upcycling of `Qwen/Qwen3-0.6B-Base` — with a native `llama.cpp` port.**
 
-- **Technical Release Report (Live Site):** [www.amuhak.com/Qwen3-Looped-CSA2-Engram](https://www.amuhak.com/Qwen3-Looped-CSA2-Engram/) ([`docs/index.html`](docs/index.html))
+- **Technical Release Report (Live Site):** [qwen3-looped.amuhak.com](https://qwen3-looped.amuhak.com/) ([`docs/index.html`](docs/index.html))
 - **Weights (`safetensors`):** [`amuhak/Qwen3-Looped-CSA2-Engram-0.6B`](https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B)
 - **Imatrix GGUFs (`BF16` → `Q8_0` → `Q4_K_M-compact` → `IQ1_S`):** [`amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF`](https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF)
 - **`llama.cpp` Port:** [`amuhak/llama.cpp-qwen3-looped`](https://github.com/amuhak/llama.cpp-qwen3-looped) (branch `qwen3-looped`)
