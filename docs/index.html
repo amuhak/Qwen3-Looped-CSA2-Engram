@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#3b82f6" />
-  <title>Qwen3-Looped-CSA2-Engram — Technical Release Report</title>
-  <meta name="description" content="Upcycling Qwen3-0.6B-Base over 20B tokens with R=3 Depth-V2 looping, 10.67× FP4 CSA2 sparse KV, Engram conditional memory, Ouro 2.55× early-exit, and a native llama.cpp port (0.72 GB imatrix GGUF)." />
+  <title>Qwen3-Looped-CSA2-Engram — A 0.6B Model That Loops to Think Deeper</title>
+  <meta name="description" content="A modified 0.6B Qwen3 model that loops its middle layers up to 3 times per token, uses a 512M phrase lookup table, compresses conversation memory 10.7×, and runs locally in llama.cpp at 0.72 GB." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Qwen3-Looped-CSA2-Engram" />
   <meta property="og:url" content="https://qwen3-looped.amuhak.com/" />
-  <meta property="og:title" content="Qwen3-Looped-CSA2-Engram — Technical Release Report" />
-  <meta property="og:description" content="Upcycling Qwen3-0.6B-Base with R=3 Depth-V2 looping, 10.67× FP4 CSA2 sparse KV, Engram memory, Ouro 2.55× early-exit, and a native llama.cpp port (2.96 PPL · 47.6% HumanEval · 0.72 GB GGUF)." />
+  <meta property="og:title" content="Qwen3-Looped-CSA2-Engram — A 0.6B Model That Loops to Think Deeper" />
+  <meta property="og:description" content="Modified Qwen3-0.6B trained on 20B tokens: loops its middle layers up to 3×, cuts core memory 10.7×, skips loops on easy tokens (2.55× faster than full 3-loop), and runs locally at 0.72 GB in llama.cpp." />
   <meta property="og:image" content="https://qwen3-looped.amuhak.com/og-preview.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1800" />
   <meta property="og:image:height" content="945" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Qwen3-Looped-CSA2-Engram — Technical Release Report" />
-  <meta name="twitter:description" content="R=3 Depth-V2 looping + 10.67× FP4 CSA2 + Engram + Ouro early-exit + native llama.cpp GGUFs (0.72 GB Q4_K_M-compact, 95.2% recovery)." />
+  <meta name="twitter:title" content="Qwen3-Looped-CSA2-Engram — A 0.6B Model That Loops to Think Deeper" />
+  <meta name="twitter:description" content="0.6B Qwen3 with 3× looping, 512M lookup table, 10.7× smaller core memory, early-exit speedups, and 0.72 GB local GGUF downloads for llama.cpp." />
   <meta name="twitter:image" content="https://qwen3-looped.amuhak.com/og-preview.png" />
   <script>
     (function () {
@@ -317,6 +317,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 16px;
+      margin-top: 20px;
     }
     @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
@@ -501,7 +502,7 @@
     }
     .bar-row {
       display: grid;
-      grid-template-columns: 74px 1fr 52px;
+      grid-template-columns: 96px 1fr 52px;
       align-items: center;
       gap: 8px;
       margin-bottom: 8px;
@@ -947,8 +948,8 @@
         <a href="#pareto">Early-Exit</a>
         <a href="#long-context">CSA2 &amp; FP4</a>
         <a href="#training">Training</a>
-        <a href="#quantization">GGUF Quants</a>
-        <a href="#provenance">Model Card</a>
+        <a href="#quantization">GGUF &amp; Local</a>
+        <a href="#provenance">Downloads</a>
       </nav>
       <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme">
         <span id="themeIcon">☾</span> <span id="themeLabel">Dark</span>
@@ -961,8 +962,8 @@
     <div class="container">
       <div class="eyebrow-row">
         <span class="pill accent">TECHNICAL RELEASE · DECEMBER 2026</span>
-        <span class="pill">Base: Qwen/Qwen3-0.6B-Base</span>
-        <span class="pill emerald">266 GPU-h Flagship · 788 GPU-h Total</span>
+        <span class="pill">0.6B Backbone · 20B Training Tokens</span>
+        <span class="pill emerald">~266 GPU-h Flagship · ~788 GPU-h Total</span>
       </div>
 
       <h1 class="hero-title">
@@ -970,37 +971,37 @@
       </h1>
 
       <p class="hero-subtitle">
-        We upcycled <strong>Qwen3-0.6B-Base</strong> by letting its middle 20 layers <strong>loop up to 3 times per token</strong>, adding a fast <strong>512M n-gram lookup table</strong> for static facts, and compressing cross-loop KV memory by <strong>10.67×</strong>—then ported the full architecture to <strong>llama.cpp</strong>. The result is a <strong>0.72 GB</strong> local model (<code>Q4_K_M</code> imatrix) that beats a dense Qwen3-0.6B baseline on perplexity, coding, and tool calling while skipping extra loops on easy tokens for up to <strong>2.55× faster decoding</strong>.
+        We adapted <strong>Qwen3-0.6B-Base</strong> into a recurrent model that loops its middle 20 layers up to <strong>3 times per token</strong> (68 effective layers), paired with a <strong>512M-parameter Engram phrase lookup table</strong> and <strong>10.7× compressed cross-loop KV memory (CSA2 + FP4)</strong>. Compared with a matched 6B-token standard Qwen3-0.6B baseline, it cuts 8K prediction error (perplexity) by <strong>17.6%</strong>, reaches <strong>47.6% HumanEval coding</strong> (+8.5 pts), and skips extra loops on easy tokens for up to <strong>2.55× faster decoding than fixed 3-loop inference</strong>. Download the <strong>0.72 GB</strong> 4-bit GGUF and run it locally in one command with our native <strong>llama.cpp</strong> fork.
       </p>
 
       <div class="hero-actions">
         <a class="btn primary" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener">Download GGUFs (HF)</a>
-        <a class="btn" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener">Safetensors Weights</a>
-        <a class="btn" href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener">GitHub Code</a>
-        <a class="btn" href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener">llama.cpp Port</a>
-        <a class="btn" href="#quantization">GGUF Benchmarks</a>
+        <a class="btn" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener">Full Weights (HF)</a>
+        <a class="btn" href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener">Training Code (GitHub)</a>
+        <a class="btn" href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener">llama.cpp Fork</a>
+        <a class="btn" href="#quantization">Local Benchmarks</a>
       </div>
 
       <!-- Plain-English 3-Point TL;DR -->
       <div class="tldr-grid">
         <div class="tldr-card">
-          <strong>1. Think Deeper Without Bigger Weights</strong>
-          <p>Runs the middle 20 layers up to 3× (68 effective layers from a 0.6B backbone) and stops early on easy tokens—saving compute automatically.</p>
+          <strong>1. Think Deeper Without Bigger Files</strong>
+          <p>Reuses the middle 20 layers up to 3 times per token (68 effective layers from a 0.6B model) and stops after 1 loop on easy words.</p>
         </div>
         <div class="tldr-card">
-          <strong>2. Look Up Facts Instead of Memorizing</strong>
-          <p>Offloads common 2- and 3-word patterns to a deterministic 512M hash table fetched once per token, freeing the main layers for reasoning.</p>
+          <strong>2. Look Up Common Phrases Instantly</strong>
+          <p>Stores common 2- and 3-word patterns in a fast 512M lookup table checked once per word, freeing the main network for reasoning.</p>
         </div>
         <div class="tldr-card">
-          <strong>3. No 3× KV Cache Blowup</strong>
-          <p>Loop 1 writes a compressed 4-bit KV cache; Loops 2 &amp; 3 re-query it with zero new KV bytes written (~805 MB total KV at 16K context in llama.cpp).</p>
+          <strong>3. No 3× Memory Blowup</strong>
+          <p>Loop 1 writes a compressed 4-bit conversation memory; Loops 2 &amp; 3 re-read it without adding a single extra byte (~805 MB at 16K context in llama.cpp).</p>
         </div>
       </div>
 
       <!-- 1-Line Local Quickstart -->
       <div class="quickstart-bar">
         <div>
-          <div class="quickstart-label">Run Locally with llama.cpp (qwen3-looped branch)</div>
+          <div class="quickstart-label">Run Locally with our llama.cpp fork (qwen3-looped branch)</div>
           <div class="quickstart-cmd" id="qsCmd">llama-server -m qwen3looped-Q4_K_M-imatrix-compact.gguf -c 16384 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --port 8001</div>
         </div>
         <button class="copy-cmd-btn" id="copyQsBtn" type="button">Copy command</button>
@@ -1009,31 +1010,31 @@
       <!-- Hero KPI Bento -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label">Compact GGUF Size</div>
+          <div class="kpi-label">Compact Download Size</div>
           <div class="kpi-value">0.72 <span style="font-size:1.1rem;color:var(--ink-muted)">GB</span></div>
-          <div class="kpi-delta">▲ 95.2% BF16 Recovery (90.5% Top-1)</div>
-          <div class="kpi-sub"><code>Q4_K_M-imatrix-compact</code> (4-bit Engram). Need near-lossless? <code>Q8_0</code> is 1.37 GB (98.2% Top-1, 0.0015 KL).</div>
+          <div class="kpi-delta">▲ 95.2% of full-precision quality</div>
+          <div class="kpi-sub">4-bit compact GGUF matches 90.5% of full-precision next-word choices. Want near-lossless? Our 8-bit file is 1.37 GB (98.2% match).</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">Coding (HumanEval)</div>
+          <div class="kpi-label">Python Coding (HumanEval)</div>
           <div class="kpi-value">47.6%</div>
-          <div class="kpi-delta">▲ +8.5% over 6B Dense · MBPP 48.6%</div>
-          <div class="kpi-sub">8K validation perplexity also drops <strong>17.6%</strong> (3.60 → <strong>2.96</strong> Pre-RL / 2.98 Post-RL) under 10.67× FP4 KV.</div>
+          <div class="kpi-delta">▲ +8.5 pts vs. 6B-token standard 0.6B (39.0%)</div>
+          <div class="kpi-sub">Also hits 48.6% on MBPP coding (vs. 41.3% baseline) and cuts 8K text-prediction error (perplexity) by <strong>17.6%</strong> (3.60 → 2.96).</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">Tool Calling (BFCL v3)</div>
+          <div class="kpi-label">Tool &amp; API Calling (BFCL v3)</div>
           <div class="kpi-value">61.3%</div>
-          <div class="kpi-delta">▲ 96.8% Valid JSON / Schema Rate</div>
-          <div class="kpi-sub">Pre-RL Unified SFT hits 61.3% (Post-RL: 58.5%), up from 25.0% on single-turn SFT baselines.</div>
+          <div class="kpi-delta">▲ 96.8% valid JSON &amp; schema rate</div>
+          <div class="kpi-sub">20B-token SFT model reaches 61.3% (58.5% after RL), up from 25.0% on our 6B-token baseline trained without multi-turn tool data.</div>
         </div>
 
         <div class="kpi-card">
-          <div class="kpi-label">Adaptive Early-Exit</div>
+          <div class="kpi-label">Early-Exit Speedup</div>
           <div class="kpi-value">2.55×</div>
-          <div class="kpi-delta">▲ 90.9 tok/s on H200 (vs. 35.6 fixed R=3)</div>
-          <div class="kpi-sub">Averages <strong>1.22 loops/token</strong> at <code>q=0.5</code> while slightly beating fixed 3-loop GSM8K accuracy (51.6% vs 51.2%).</div>
+          <div class="kpi-delta">▲ vs. running all 3 loops (90.9 vs. 35.6 tok/s)</div>
+          <div class="kpi-sub">Measured on H200 at 2K context. Averages <strong>1.22 loops/word</strong> while slightly beating fixed 3-loop math accuracy (51.6% vs. 51.2% GSM8K).</div>
         </div>
       </div>
     </div>
@@ -1043,128 +1044,137 @@
   <section id="benchmarks">
     <div class="container">
       <div class="section-eyebrow">01 · Benchmarks</div>
-      <h2 class="section-title">How It Performs Across Code, Tool Use, Math &amp; Science</h2>
+      <h2 class="section-title">Matched 6B-Token Control &amp; 20B-Token Scale-Up (All 0.6B Backbone)</h2>
       <p class="section-lead">
-        To keep comparisons honest, we include a <strong>matched 6B-token dense control</strong> (same data &amp; SFT recipe as 6B Looped to isolate the architecture) alongside our <strong>20B-token flagships</strong> (Pre-RL Unified SFT and Post-RL + Early-Exit), all evaluated with 10.67× FP4 KV compression enabled.
+        <strong>All four models below share the exact same 0.6B-parameter Qwen3 backbone</strong>—the labels (<code>6B-token</code> vs. <code>20B-token</code>) refer to how many training tokens they saw, not model size. We include a standard 1-pass <strong>Qwen3-0.6B baseline</strong> trained on the exact same 6B-token recipe so you can compare the architecture fairly alongside our full 20B-token releases.
       </p>
 
       <!-- Interactive Grouped Benchmark Panel -->
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">Head-to-Head Benchmark Comparison</h3>
-            <p class="panel-subtitle">Click a category to filter. Highlighted values indicate best score per benchmark.</p>
+            <h3 class="panel-title">Head-to-Head Benchmark Comparison (All 0.6B-Parameter Models)</h3>
+            <p class="panel-subtitle">Filter by task. Highlighted values show the top score per test. Higher is better except perplexity (text-prediction error, lower is better).</p>
           </div>
           <div class="tabs" id="benchTabs">
             <button class="tab-btn active" data-cat="all" type="button">All Key</button>
-            <button class="tab-btn" data-cat="code" type="button">Code &amp; Tool Use</button>
+            <button class="tab-btn" data-cat="code" type="button">Code &amp; Tools</button>
             <button class="tab-btn" data-cat="reason" type="button">Math &amp; Science</button>
-            <button class="tab-btn" data-cat="longctx" type="button">Long Context &amp; PPL</button>
+            <button class="tab-btn" data-cat="longctx" type="button">Long Context</button>
           </div>
         </div>
 
         <div class="legend">
-          <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>20B Post-RL (GRPO-Best + Ouro)</span>
-          <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>20B Pre-RL (Unified SFT)</span>
-          <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>6B Looped (Iso-Token Ref)</span>
-          <span class="legend-item"><span class="swatch" style="background:var(--slate)"></span>6B Dense R=1 Control</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--accent)"></span>20B-token Looped Final (RL + Early-Exit)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>20B-token Looped SFT (Pre-RL)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--violet)"></span>6B-token Looped (Matched Control)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--slate)"></span>6B-token Standard Qwen3-0.6B (1-Pass Baseline)</span>
         </div>
 
         <div class="bench-grid" id="benchGrid"></div>
-      </div>
 
-      <!-- BFCL Category Breakdown + Key Gains -->
-      <div class="grid-2" style="margin-top:20px;">
-        <div class="panel">
-          <div class="panel-header" style="margin-bottom:14px;">
-            <div>
-              <h3 class="panel-title">BFCL v3 AST Category Breakdown (n = 400)</h3>
-              <p class="panel-subtitle">Unified multi-turn SFT + QR special-token norm rescue vs. Task-Arithmetic Soup (46.0%) &amp; Dense R=1 (25.0%)</p>
-            </div>
-          </div>
-          <div id="bfclBars"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-header" style="margin-bottom:14px;">
-            <div>
-              <h3 class="panel-title">What RL (Decoupled Dr. GRPO) Changed on 20B</h3>
-              <p class="panel-subtitle">100 steps of unfrozen-core Dr. GRPO (3e-6 / 1.2e-5, kl=0.02, R=1 difficulty screening)</p>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Capability</th>
-                  <th class="num">20B Pre-RL</th>
-                  <th class="num">20B Post-RL</th>
-                  <th class="num">Delta</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>HumanEval (<code>pass@1</code>)</td>
-                  <td class="num">42.07%</td>
-                  <td class="num"><strong>47.56%</strong></td>
-                  <td class="num"><span class="badge-win">+5.49%</span></td>
-                </tr>
-                <tr>
-                  <td>8K RULER (<code>sparse_fp4</code> Reindex)</td>
-                  <td class="num">53.13%</td>
-                  <td class="num"><strong>68.75%</strong></td>
-                  <td class="num"><span class="badge-win">+15.62%</span></td>
-                </tr>
-                <tr>
-                  <td>GPQA-Diamond (4-Perm Mean)</td>
-                  <td class="num">27.65%</td>
-                  <td class="num"><strong>29.17%</strong> <span style="color:var(--ink-muted)">(29.67%*)</span></td>
-                  <td class="num"><span class="badge-win">+1.52%</span></td>
-                </tr>
-                <tr>
-                  <td>MMLU-Redux-2.0 (5,431 items)</td>
-                  <td class="num">47.67%</td>
-                  <td class="num"><strong>48.02%</strong></td>
-                  <td class="num"><span class="badge-win">+0.35%</span></td>
-                </tr>
-                <tr>
-                  <td>Verifiable Math Val (n = 64)</td>
-                  <td class="num">37.50%</td>
-                  <td class="num"><strong>39.06%</strong></td>
-                  <td class="num"><span class="badge-win">+1.56%</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;">*Step-100 GRPO+Ouro achieved <strong>29.67%</strong> 4-perm GPQA (+2.02% over Pre-RL, +2.14% over Dense R=1). Peak-Val Step-50 (<code>grpo_best_ouro</code>) was selected as the primary flagship for lower SFT KL drift (0.102 vs 0.159).</p>
+        <div class="callout">
+          <strong>What stands out:</strong> On the exact same 6B-token recipe, adding looping + lookup memory + 10.7× compressed memory cuts 8K text-prediction error (perplexity) by <strong>10.7%</strong> (3.60 → 3.21) and improves graduate science (GPQA +2.8 pts). Scaling to 20B tokens with multi-turn instruction tuning and reinforcement learning pushes coding to <strong>47.6% HumanEval</strong> (+8.5 pts over the 39.0% standard 0.6B baseline), <strong>48.6% MBPP</strong> (+7.4 pts), and <strong>61.3% tool calling</strong> (up from 25.0%, mostly driven by multi-turn tool training). Standard multiple-choice trivia (MMLU-Redux) dips slightly (−3.0 pts) as the model shifts toward coding and tool use.
         </div>
       </div>
+
+      <!-- Collapsible Technical Details 1: BFCL + RL Changes -->
+      <details class="deep-dive">
+        <summary>Technical details: Tool-calling breakdown (BFCL v3) &amp; what RL changed</summary>
+        <div class="deep-dive-body">
+          <div class="grid-2">
+            <div class="panel" style="margin:0;">
+              <div class="panel-header" style="margin-bottom:14px;">
+                <div>
+                  <h3 class="panel-title">BFCL v3 Tool-Calling Breakdown (n = 400)</h3>
+                  <p class="panel-subtitle">20B-token unified multi-turn SFT vs. model souping (46.0%) &amp; 6B-token standard baseline (25.0%)</p>
+                </div>
+              </div>
+              <div id="bfclBars"></div>
+            </div>
+
+            <div class="panel" style="margin:0;">
+              <div class="panel-header" style="margin-bottom:14px;">
+                <div>
+                  <h3 class="panel-title">Impact of Reinforcement Learning (20B-Token Model)</h3>
+                  <p class="panel-subtitle">100 steps of decoupled Dr. GRPO on verifiable math (unfrozen core, kl=0.02)</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Capability</th>
+                      <th class="num">20B-tok Pre-RL</th>
+                      <th class="num">20B-tok Post-RL</th>
+                      <th class="num">Change</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>HumanEval (<code>pass@1</code>)</td>
+                      <td class="num">42.1%</td>
+                      <td class="num"><strong>47.6%</strong></td>
+                      <td class="num"><span class="badge-win">+5.5 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>8K RULER (<code>sparse_fp4</code> Reindex)</td>
+                      <td class="num">53.1%</td>
+                      <td class="num"><strong>68.8%</strong></td>
+                      <td class="num"><span class="badge-win">+15.6 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>GPQA-Diamond (4-Perm Mean)</td>
+                      <td class="num">27.7%</td>
+                      <td class="num"><strong>29.2%</strong> <span style="color:var(--ink-muted)">(29.7%*)</span></td>
+                      <td class="num"><span class="badge-win">+1.5 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>MMLU-Redux-2.0 (5,431 items)</td>
+                      <td class="num">47.7%</td>
+                      <td class="num"><strong>48.0%</strong></td>
+                      <td class="num"><span class="badge-win">+0.4 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>Verifiable Math Val (n = 64)</td>
+                      <td class="num">37.5%</td>
+                      <td class="num"><strong>39.1%</strong></td>
+                      <td class="num"><span class="badge-win">+1.6 pts</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;">*Step-100 RL reached <strong>29.7%</strong> 4-perm GPQA (+2.0 pts over Pre-RL, +2.1 pts over 6B-token standard baseline). Peak-validation Step-50 was chosen as the primary release for lower SFT KL drift (0.102 vs. 0.159).</p>
+            </div>
+          </div>
+        </div>
+      </details>
 
       <!-- Full Master Comparison Table (Collapsible for non-academic readability) -->
       <details class="deep-dive">
-        <summary>Full 13-Benchmark Evaluation Matrix &amp; Transparency Notes</summary>
+        <summary>Technical details: Full 13-benchmark matrix &amp; evaluation caveats</summary>
         <div class="deep-dive-body">
-          <p class="panel-subtitle" style="margin:0 0 14px;">All Looped+CSA2+Engram runs use full <code>sparse_fp4</code> mode (10.67× KV compression); 6B Dense R=1 uses full dense BF16 KV. Compare 6B Looped vs. 6B Dense for pure architecture isolation, and 20B columns for full scale-up + unified SFT + GRPO.</p>
+          <p class="panel-subtitle" style="margin:0 0 14px;">All looped runs use full <code>sparse_fp4</code> mode (10.67× core KV compression); the 6B-token standard Qwen3-0.6B control uses dense BF16 KV. Compare <strong>6B-tok Looped</strong> vs. <strong>6B-tok Standard</strong> for pure architecture isolation, and the <strong>20B-tok</strong> columns for scale-up + unified SFT + RL.</p>
           <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Benchmark / Metric</th>
-                <th class="num">6B Dense R=1</th>
-                <th class="num">6B Looped (Iso)</th>
-                <th class="num">20B Pre-RL SFT</th>
-                <th class="num">20B Post-RL + Ouro</th>
-                <th class="num">Best Δ vs. 6B Dense</th>
+                <th class="num">6B-tok Standard 0.6B</th>
+                <th class="num">6B-tok Looped (Iso)</th>
+                <th class="num">20B-tok Pre-RL SFT</th>
+                <th class="num">20B-tok Final (RL)</th>
+                <th class="num">Best Δ vs. 6B-tok Std</th>
               </tr>
             </thead>
             <tbody>
               <tr class="highlight-row">
                 <td><strong>8K Pretrain Val PPL</strong> (↓ better)</td>
-                <td class="num">3.5965</td>
-                <td class="num">3.2126</td>
-                <td class="num"><strong>2.9639</strong></td>
-                <td class="num"><strong>2.9827</strong></td>
-                <td class="num"><span class="badge-win">-17.6% / -17.1%</span></td>
+                <td class="num">3.60</td>
+                <td class="num">3.21</td>
+                <td class="num"><strong>2.96</strong></td>
+                <td class="num"><strong>2.98</strong></td>
+                <td class="num"><span class="badge-win">−17.6% / −17.1% rel</span></td>
               </tr>
               <tr>
                 <td>8K Indexer KL (Pretrain / SFT) (↓)</td>
@@ -1176,75 +1186,75 @@
               </tr>
               <tr class="highlight-row">
                 <td><strong>HumanEval</strong> (<code>pass@1</code>, n=164)</td>
-                <td class="num">39.02%</td>
-                <td class="num">38.41%</td>
-                <td class="num">42.07%</td>
-                <td class="num"><strong>47.56%</strong></td>
-                <td class="num"><span class="badge-win">+8.54%</span></td>
+                <td class="num">39.0%</td>
+                <td class="num">38.4%</td>
+                <td class="num">42.1%</td>
+                <td class="num"><strong>47.6%</strong></td>
+                <td class="num"><span class="badge-win">+8.5 pts</span></td>
               </tr>
               <tr class="highlight-row">
                 <td><strong>MBPP</strong> (<code>pass@1</code>, n=257)</td>
-                <td class="num">41.25%</td>
-                <td class="num">38.52%</td>
-                <td class="num"><strong>48.64%</strong></td>
-                <td class="num">43.97%</td>
-                <td class="num"><span class="badge-win">+7.39%</span></td>
+                <td class="num">41.3%</td>
+                <td class="num">38.5%</td>
+                <td class="num"><strong>48.6%</strong></td>
+                <td class="num">44.0%</td>
+                <td class="num"><span class="badge-win">+7.4 pts</span></td>
               </tr>
               <tr class="highlight-row">
                 <td><strong>BFCL v3 AST Overall</strong> (n=400)</td>
-                <td class="num">25.00%</td>
-                <td class="num">25.00%</td>
-                <td class="num"><strong>61.25%</strong></td>
-                <td class="num"><strong>58.50%</strong></td>
-                <td class="num"><span class="badge-win">+36.25% (Unified SFT)</span></td>
+                <td class="num">25.0%</td>
+                <td class="num">25.0%</td>
+                <td class="num"><strong>61.3%</strong></td>
+                <td class="num"><strong>58.5%</strong></td>
+                <td class="num"><span class="badge-win">+36.3 pts (Unified SFT)</span></td>
               </tr>
               <tr class="highlight-row">
                 <td><strong>MATH-500 (No-Think, cap=1024)</strong></td>
-                <td class="num">33.60% <span style="color:var(--ink-muted)">(std 33.2%)</span></td>
-                <td class="num">31.80%</td>
+                <td class="num">33.6% <span style="color:var(--ink-muted)">(std 33.2%)</span></td>
+                <td class="num">31.8%</td>
                 <td class="num">—</td>
-                <td class="num"><strong>34.80%</strong> <span style="color:var(--ink-muted)">(R1 33.0%)</span></td>
-                <td class="num"><span class="badge-win">+1.20% / +1.60%</span></td>
+                <td class="num"><strong>34.8%</strong> <span style="color:var(--ink-muted)">(R1 33.0%)</span></td>
+                <td class="num"><span class="badge-win">+1.2 / +1.6 pts</span></td>
               </tr>
               <tr>
                 <td>MATH-500 (Think-2048, FastDec / Std)</td>
-                <td class="num">32.20%</td>
-                <td class="num">29.60%</td>
-                <td class="num">27.80% <span style="color:var(--ink-muted)">(35.6% tr)</span></td>
-                <td class="num">29.60% <span style="color:var(--ink-muted)">/ 23.6% (52% tr)</span></td>
+                <td class="num">32.2%</td>
+                <td class="num">29.6%</td>
+                <td class="num">27.8% <span style="color:var(--ink-muted)">(35.6% tr)</span></td>
+                <td class="num">29.6% <span style="color:var(--ink-muted)">/ 23.6% (52% tr)</span></td>
                 <td class="num">Monotonic R1→R3</td>
               </tr>
               <tr>
                 <td><strong>GPQA-Diamond</strong> (1-Perm / 4-Perm)</td>
-                <td class="num">29.29% / 27.53%</td>
-                <td class="num"><strong>31.82% / 30.30%</strong></td>
-                <td class="num">28.28% / 27.65%</td>
-                <td class="num">29.80% / <strong>29.17%</strong>*</td>
-                <td class="num"><span class="badge-win">+2.77% (6B) / +1.64%</span></td>
+                <td class="num">29.3% / 27.5%</td>
+                <td class="num"><strong>31.8% / 30.3%</strong></td>
+                <td class="num">28.3% / 27.7%</td>
+                <td class="num">29.8% / <strong>29.2%</strong>*</td>
+                <td class="num"><span class="badge-win">+2.8 pts (6B-tok) / +1.6 pts</span></td>
               </tr>
               <tr>
                 <td>GSM8K (No-Think / Adaptive q=0.5)</td>
-                <td class="num"><strong>61.41%</strong> / 56.71%</td>
-                <td class="num">58.91% / 55.42%</td>
-                <td class="num">— / 50.34%</td>
-                <td class="num">52.99% (R2) / <strong>51.63%</strong></td>
+                <td class="num"><strong>61.4%</strong> / 56.7%</td>
+                <td class="num">58.9% / 55.4%</td>
+                <td class="num">— / 50.3%</td>
+                <td class="num">53.0% (R2) / <strong>51.6%</strong></td>
                 <td class="num">q=0.5 beats R=3 @ 1.22 loops</td>
               </tr>
               <tr>
                 <td>MMLU-Redux-2.0 (n=5,431)</td>
-                <td class="num"><strong>51.04%</strong></td>
-                <td class="num">50.01%</td>
-                <td class="num">47.67%</td>
-                <td class="num">48.02%</td>
-                <td class="num">-3.02%</td>
+                <td class="num"><strong>51.0%</strong></td>
+                <td class="num">50.0%</td>
+                <td class="num">47.7%</td>
+                <td class="num">48.0%</td>
+                <td class="num">−3.0 pts</td>
               </tr>
               <tr>
                 <td>IFEval (Prompt / Inst Strict)</td>
-                <td class="num">44.36% / 56.24%</td>
-                <td class="num"><strong>44.92% / 56.83%</strong></td>
-                <td class="num">43.07% / 54.32%</td>
-                <td class="num">41.96% / 52.76%</td>
-                <td class="num"><span class="badge-win">+0.56% (6B Iso)</span></td>
+                <td class="num">44.4% / 56.2%</td>
+                <td class="num"><strong>44.9% / 56.8%</strong></td>
+                <td class="num">43.1% / 54.3%</td>
+                <td class="num">42.0% / 52.8%</td>
+                <td class="num"><span class="badge-win">+0.6 pts (6B-tok Iso)</span></td>
               </tr>
               <tr class="highlight-row">
                 <td><strong>8K / 16K Multi-Depth FP4 NIAH</strong></td>
@@ -1252,21 +1262,21 @@
                 <td class="num"><strong>100% / 100%</strong></td>
                 <td class="num"><strong>100% / 100%</strong></td>
                 <td class="num"><strong>100% / 100%</strong></td>
-                <td class="num"><span class="badge-win">10/10 @ 10.67× KV</span></td>
+                <td class="num"><span class="badge-win">10/10 @ 10.7× KV</span></td>
               </tr>
               <tr>
                 <td>8K RULER (<code>Reindex</code> vs. <code>Reuse</code>)</td>
                 <td class="num">—</td>
                 <td class="num">71.9% / 75.0%</td>
                 <td class="num">53.1% / 50.0%</td>
-                <td class="num"><strong>68.75% / 65.62%</strong></td>
-                <td class="num"><span class="badge-win">+3.13% Reindex&gt;Reuse</span></td>
+                <td class="num"><strong>68.8% / 65.6%</strong></td>
+                <td class="num"><span class="badge-win">+3.1 pts Reindex&gt;Reuse</span></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="callout">
-          <strong>Transparency Notes:</strong> (1) <strong>6B Dense R=1</strong> and <strong>6B Looped</strong> use the exact same 6B pretraining + chat SFT recipe to isolate the architecture, while the <strong>20B</strong> runs add 3.3× more tokens and unified multi-turn SFT (which drives the BFCL jump from 25% → 61.3%). (2) RL lengthened <code>&lt;think&gt;</code> chains so 52% hit a 2,048-token cap on MATH-500 Think mode; in No-Think mode (cap 1024), the same checkpoint scores <strong>34.80%</strong> (+1.8% from looping). (3) Because 20B Stage 2 trained at 8K context, single-needle NIAH generalizes cleanly to 16K (100%) while multi-key RULER drops beyond 8K (15.6% at 16K).
+          <strong>Evaluation Caveats:</strong> (1) <strong>6B-token Standard 0.6B</strong> and <strong>6B-token Looped</strong> use the exact same 6B-token pretraining + chat SFT recipe to isolate the architecture, while the <strong>20B-token</strong> runs add 3.3× more training tokens and unified multi-turn SFT (which drives the BFCL jump from 25.0% → 61.3%). (2) RL lengthened <code>&lt;think&gt;</code> chains so 52% hit the 2,048-token cap on MATH-500 Think mode; in No-Think mode (cap 1024), the same checkpoint scores <strong>34.8%</strong> (+1.8 pts from looping). (3) Because 20B-token Stage 2 trained at 8K context, single-needle passkey retrieval generalizes cleanly to 16K (100%) while multi-key RULER drops beyond 8K (15.6% at 16K).
         </div>
         </div>
       </details>
@@ -1276,164 +1286,182 @@
   <!-- Section 2: Architecture Blueprint -->
   <section id="architecture">
     <div class="container">
-      <div class="section-eyebrow">02 · How It Works</div>
-      <h2 class="section-title">Three Ideas That Reinforce Each Other</h2>
+      <div class="section-eyebrow">02 · Architecture</div>
+      <h2 class="section-title">Three Mechanisms: Recurrent Looping, CSA2 FP4 KV &amp; Engram Memory</h2>
       <p class="section-lead">
-        Instead of training from scratch, we start from <code>Qwen/Qwen3-0.6B-Base</code> with all 28 layers intact—at step 0 with 1 loop, it produces the <strong>exact same logits</strong> as the base model (<code>max diff = 0.0</code>), then gradually learns to use looping, lookup memory, and sparse KV.
+        Instead of training from scratch, we partition all 28 pretrained layers of <code>Qwen/Qwen3-0.6B-Base</code> into a 4-layer Prelude, a 20-layer Shared Core (looped up to 3× for 68 effective layers), and a 4-layer Coda. At step 0 with 1 loop, the model is an <strong>exact match</strong> to the untouched base checkpoint—then gradually learns to use looping, lookup memory, and compressed sparse attention.
       </p>
 
-      <!-- Architectural Flow SVG -->
-      <div class="panel" style="margin-bottom:20px;">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">End-to-End Forward Pass &amp; Cross-Loop KV Memory Flow</h3>
-            <p class="panel-subtitle">28 pretrained layers partitioned into 4L Prelude + 20L Shared Looped Core (R=3 → 68 effective layers) + 4L Coda</p>
-          </div>
-          <span class="pill accent">Exact Step-0 Parity: diff = 0.0</span>
-        </div>
-
-        <div class="chart-wrap">
-          <svg viewBox="0 0 1080 355" width="100%" height="auto" style="min-width:760px;display:block;" role="img" aria-label="Qwen3-Looped-CSA2-Engram architecture diagram">
-            <defs>
-              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)" />
-              </marker>
-              <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
-              </marker>
-              <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--emerald)" />
-              </marker>
-            </defs>
-
-            <!-- Token Input -->
-            <rect x="16" y="132" width="118" height="72" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
-            <text x="75" y="160" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Token IDs</text>
-            <text x="75" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink-muted)">V = 151,936</text>
-            <text x="75" y="194" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">uint32 · d=1024</text>
-
-            <!-- Engram Lookup (Top Branch) -->
-            <rect x="168" y="18" width="224" height="82" rx="11" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.5" />
-            <text x="280" y="42" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="var(--emerald)">Engram Conditional Memory</text>
-            <text x="280" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">Canonical NFKC 2/3-Gram Hash (512M)</text>
-            <text x="280" y="76" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-secondary)">Fetched ONCE → Static e_t in HBM</text>
-            <text x="280" y="91" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--emerald)">Re-gated per loop · W_out = 0 init</text>
-
-            <!-- Prelude -->
-            <rect x="174" y="132" width="142" height="72" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
-            <text x="245" y="159" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Prelude</text>
-            <text x="245" y="177" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink-muted)">Layers 0..3 (4L)</text>
-            <text x="245" y="192" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">Run once · cache h_anchor</text>
-
-            <!-- Looped Core Container -->
-            <rect x="356" y="114" width="388" height="148" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
-            <text x="550" y="138" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="var(--accent)">Shared Looped Core — Layers 4..23 (20L × R=3)</text>
-            <text x="550" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink)">Depth-V2: Unshared Per-Loop RMSNorm + Res Scalars + Rank-16 LoRA</text>
-
-            <!-- Inside Core Sub-blocks -->
-            <rect x="374" y="172" width="108" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--border-strong)" />
-            <text x="428" y="195" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--ink)">Anchor Mix</text>
-            <text x="428" y="211" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">+ Engram Gate</text>
-            <text x="428" y="227" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--emerald)">ShortConv(α·W_v e_t)</text>
-
-            <rect x="498" y="172" width="124" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--accent)" stroke-width="1.3" />
-            <text x="560" y="194" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--accent)">Cross-Loop CSA2</text>
-            <text x="560" y="210" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.2" fill="var(--ink)">r=0: Full + Write KV</text>
-            <text x="560" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.2" fill="var(--ink)">r≥1: Reindex (0B KV)</text>
-
-            <rect x="638" y="172" width="90" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--border-strong)" />
-            <text x="683" y="196" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--ink)">SwiGLU</text>
-            <text x="683" y="212" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">1024→3072</text>
-            <text x="683" y="228" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--ink-muted)">+ Per-Loop LoRA</text>
-
-            <!-- CSA2 Global FP4 KV Cache Bus (Bottom) -->
-            <rect x="396" y="286" width="310" height="54" rx="10" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="1.5" />
-            <text x="551" y="309" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="var(--violet)">Triton Packed FP4 Global KV + K_idx</text>
-            <text x="551" y="326" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">E2M1/E4M3 g=16 · 10.67× KV · 805 GB/s · diff=0.0</text>
-
-            <!-- Ouro Exit Gate -->
-            <rect x="782" y="128" width="126" height="80" rx="11" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5" />
-            <text x="845" y="154" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="var(--amber)">Ouro Exit Gate</text>
-            <text x="845" y="172" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">Linear 1024→1</text>
-            <text x="845" y="188" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-secondary)">CDF Σ p_j ≥ q</text>
-            <text x="845" y="201" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--amber)">2.55× H200 speedup</text>
-
-            <!-- Coda + LM Head -->
-            <rect x="942" y="128" width="122" height="80" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
-            <text x="1003" y="155" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Coda + Head</text>
-            <text x="1003" y="173" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">Layers 24..27 (4L)</text>
-            <text x="1003" y="189" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">Tied LM Head</text>
-
-            <!-- Arrows -->
-            <line x1="134" y1="168" x2="171" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
-            <path d="M 75 132 L 75 59 L 165 59" fill="none" stroke="var(--emerald)" stroke-width="1.6" marker-end="url(#arrEmerald)" />
-            <path d="M 392 59 L 428 59 L 428 169" fill="none" stroke="var(--emerald)" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrEmerald)" />
-            <line x1="316" y1="168" x2="353" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
-            <line x1="482" y1="208" x2="495" y2="208" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arr)" />
-            <line x1="622" y1="208" x2="635" y2="208" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arr)" />
-            <line x1="744" y1="168" x2="779" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
-            <line x1="908" y1="168" x2="939" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
-
-            <!-- Recurrent Loop Back Arrow -->
-            <path d="M 845 128 L 845 86 L 550 86 L 550 111" fill="none" stroke="var(--accent)" stroke-width="1.9" marker-end="url(#arrBlue)" />
-            <text x="698" y="78" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="var(--accent)">Continue if CDF &lt; q  (r = 0 → 1 → 2)</text>
-
-            <!-- CSA2 KV Read/Write Arrows -->
-            <line x1="536" y1="244" x2="536" y2="283" stroke="var(--violet)" stroke-width="1.7" marker-end="url(#arr)" />
-            <line x1="584" y1="286" x2="584" y2="247" stroke="var(--violet)" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arr)" />
-            <text x="488" y="274" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--violet)">Write r=0 only</text>
-            <text x="594" y="274" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--violet)">Top-K Reindex r≥1</text>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Three Pillar Cards -->
+      <!-- Three Pillar Cards (Plain-English + Researcher-Scannable) -->
       <div class="grid-3">
         <div class="pillar">
-          <div class="pillar-num">PILLAR 01 · DEPTH-V2 RECURRENCE</div>
-          <h3>Loop Specialization Without Parameter Bloat</h3>
-          <p>Naive weight-tied looping causes representation collapse in pretrained Qwen3 layers. Depth-V2 adds unshared per-loop RMSNorms, per-loop residual scalars, and rank-16 per-loop LoRA (just <strong>11.88M</strong> params) alongside input-preserving anchor mixing and frozen exit gates during pretraining.</p>
-          <div class="formula-box">h_in^(r) = (1 - σ(α))·h_out^(r-1) + σ(α)·h_anchor<br/>Effective Depth: 4 + 20×3 + 4 = 68 layers (~1.2B active)</div>
+          <div class="pillar-num">PILLAR 01 · RECURRENT LOOPING (R=3)</div>
+          <h3>Depth-V2 Loop Specialization Without Parameter Bloat</h3>
+          <p>Simply running pretrained layers in a loop causes later passes to drift. We pair input-preserving anchor mixing with tiny per-loop layer norms, residual scalars, and rank-16 adapters (just <strong>11.9M</strong> extra parameters) so Loops 1, 2, and 3 specialize cleanly across 68 effective layers (~1.2B active compute from a 0.6B backbone).</p>
         </div>
 
         <div class="pillar">
-          <div class="pillar-num">PILLAR 02 · CROSS-LOOP CSA2 + TRITON FP4</div>
-          <h3>10.67× Global KV Compression, Zero Loop Growth</h3>
-          <p>Loop 0 runs in <code>Full</code> mode, writing packed E2M1/E4M3 group-16 FP4 global KV and lightweight indexer keys <code>K_idx</code>. Loops 1–2 run in <code>Reindex</code> mode: writing <strong>0 bytes</strong> of new global KV while issuing fresh Top-K sparse queries (<code>K=1024</code>, Loop 0↔1 Jaccard = <strong>0.472</strong>).</p>
-          <div class="formula-box">3.00× (CSA2 sharing) × 3.556× (FP4 g=16) = 10.667× KV<br/>Triton Unpack: 0.0534 ms · 805.1 GB/s · diff vs STE = 0.0</div>
+          <div class="pillar-num">PILLAR 02 · CROSS-LOOP CSA2 + FP4 KV</div>
+          <h3>10.7× Core KV Compression, Zero Loop Growth</h3>
+          <p>A naive 3-loop model triples conversation memory (KV cache). With <strong>CSA2</strong>, Loop 1 writes one 4-bit compressed global KV cache plus a lightweight search index; Loops 2 and 3 re-query that cache with fresh top-K sparse lookups while writing <strong>0 extra KV bytes</strong>—cutting core KV memory by 10.67×.</p>
         </div>
 
         <div class="pillar">
           <div class="pillar-num">PILLAR 03 · ENGRAM CONDITIONAL MEMORY</div>
-          <h3>Fetch Once, Re-Gate Inside Every Loop Pass</h3>
-          <p>Static local factual/n-gram capacity is offloaded to a deterministic multi-head 2/3-gram hash table over NFKC-canonicalized Qwen3 tokens (~512M params). Fetched <strong>once</strong> before Loop 0, then context-gated via RMSNorm dot-product + causal <code>ShortConv</code> on every loop iteration.</p>
-          <div class="formula-box">α_t^(r) = σ(⟨Norm(W_q h_t^(r)), Norm(W_k e_t)⟩ / √d)<br/>h_t^(r) ← h_t^(r) + W_out(ShortConv(α_t^(r) · W_v e_t))</div>
+          <h3>Fetch Once, Re-Gate Inside Every Loop</h3>
+          <p>Static 2- and 3-word phrase associations are stored in a fast <strong>512M-parameter</strong> hash lookup table queried once per token before Loop 1. On each loop pass, a lightweight context gate decides how much lookup signal to blend in—freeing the shared Transformer layers for multi-step reasoning.</p>
         </div>
       </div>
+
+      <!-- Collapsible Technical Details: Forward Pass Diagram & Formulas -->
+      <details class="deep-dive">
+        <summary>Technical details: End-to-end forward-pass diagram &amp; Depth-V2 / CSA2 / Engram equations</summary>
+        <div class="deep-dive-body">
+          <div class="panel-header" style="margin-bottom:14px;">
+            <div>
+              <h3 class="panel-title">End-to-End Forward Pass &amp; Cross-Loop KV Memory Flow</h3>
+              <p class="panel-subtitle">4L Prelude + 20L Shared Looped Core (R=3 → 68 effective layers) + 4L Coda · Exact Step-0 parity with Qwen3-0.6B-Base</p>
+            </div>
+            <span class="pill accent">Exact Step-0 Parity: diff = 0.0</span>
+          </div>
+
+          <div class="chart-wrap">
+            <svg viewBox="0 0 1080 355" width="100%" height="auto" style="min-width:760px;display:block;" role="img" aria-label="Qwen3-Looped-CSA2-Engram architecture diagram">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ink-muted)" />
+                </marker>
+                <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+                </marker>
+                <marker id="arrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--emerald)" />
+                </marker>
+              </defs>
+
+              <!-- Token Input -->
+              <rect x="16" y="132" width="118" height="72" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
+              <text x="75" y="160" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Token IDs</text>
+              <text x="75" y="179" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink-muted)">V = 151,936</text>
+              <text x="75" y="194" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">uint32 · d=1024</text>
+
+              <!-- Engram Lookup (Top Branch) -->
+              <rect x="168" y="18" width="224" height="82" rx="11" fill="var(--emerald-soft)" stroke="var(--emerald)" stroke-width="1.5" />
+              <text x="280" y="42" text-anchor="middle" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="var(--emerald)">Engram Conditional Memory</text>
+              <text x="280" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">Canonical NFKC 2/3-Gram Hash (512M)</text>
+              <text x="280" y="76" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-secondary)">Fetched ONCE → Static e_t in HBM</text>
+              <text x="280" y="91" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--emerald)">Re-gated per loop · W_out = 0 init</text>
+
+              <!-- Prelude -->
+              <rect x="174" y="132" width="142" height="72" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
+              <text x="245" y="159" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Prelude</text>
+              <text x="245" y="177" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink-muted)">Layers 0..3 (4L)</text>
+              <text x="245" y="192" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">Run once · cache h_anchor</text>
+
+              <!-- Looped Core Container -->
+              <rect x="356" y="114" width="388" height="148" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+              <text x="550" y="138" text-anchor="middle" font-family="Inter, sans-serif" font-size="13.5" font-weight="700" fill="var(--accent)">Shared Looped Core — Layers 4..23 (20L × R=3)</text>
+              <text x="550" y="156" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" fill="var(--ink)">Depth-V2: Unshared Per-Loop RMSNorm + Res Scalars + Rank-16 LoRA</text>
+
+              <!-- Inside Core Sub-blocks -->
+              <rect x="374" y="172" width="108" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--border-strong)" />
+              <text x="428" y="195" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--ink)">Anchor Mix</text>
+              <text x="428" y="211" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">+ Engram Gate</text>
+              <text x="428" y="227" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--emerald)">ShortConv(α·W_v e_t)</text>
+
+              <rect x="498" y="172" width="124" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--accent)" stroke-width="1.3" />
+              <text x="560" y="194" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--accent)">Cross-Loop CSA2</text>
+              <text x="560" y="210" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.2" fill="var(--ink)">r=0: Full + Write KV</text>
+              <text x="560" y="226" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.2" fill="var(--ink)">r≥1: Reindex (0B KV)</text>
+
+              <rect x="638" y="172" width="90" height="72" rx="9" fill="var(--bg-elevated)" stroke="var(--border-strong)" />
+              <text x="683" y="196" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="var(--ink)">SwiGLU</text>
+              <text x="683" y="212" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">1024→3072</text>
+              <text x="683" y="228" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--ink-muted)">+ Per-Loop LoRA</text>
+
+              <!-- CSA2 Global FP4 KV Cache Bus (Bottom) -->
+              <rect x="396" y="286" width="310" height="54" rx="10" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="1.5" />
+              <text x="551" y="309" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="var(--violet)">Triton Packed FP4 Global KV + K_idx</text>
+              <text x="551" y="326" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">E2M1/E4M3 g=16 · 10.67× KV · 805 GB/s · diff=0.0</text>
+
+              <!-- Ouro Exit Gate -->
+              <rect x="782" y="128" width="126" height="80" rx="11" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5" />
+              <text x="845" y="154" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="var(--amber)">Ouro Exit Gate</text>
+              <text x="845" y="172" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink)">Linear 1024→1</text>
+              <text x="845" y="188" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-secondary)">CDF Σ p_j ≥ q</text>
+              <text x="845" y="201" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="var(--amber)">2.55× vs fixed R=3</text>
+
+              <!-- Coda + LM Head -->
+              <rect x="942" y="128" width="122" height="80" rx="11" fill="var(--bg)" stroke="var(--border-strong)" stroke-width="1.5" />
+              <text x="1003" y="155" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="700" fill="var(--ink)">Coda + Head</text>
+              <text x="1003" y="173" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">Layers 24..27 (4L)</text>
+              <text x="1003" y="189" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--ink-muted)">Tied LM Head</text>
+
+              <!-- Arrows -->
+              <line x1="134" y1="168" x2="171" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
+              <path d="M 75 132 L 75 59 L 165 59" fill="none" stroke="var(--emerald)" stroke-width="1.6" marker-end="url(#arrEmerald)" />
+              <path d="M 392 59 L 428 59 L 428 169" fill="none" stroke="var(--emerald)" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arrEmerald)" />
+              <line x1="316" y1="168" x2="353" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
+              <line x1="482" y1="208" x2="495" y2="208" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arr)" />
+              <line x1="622" y1="208" x2="635" y2="208" stroke="var(--ink-muted)" stroke-width="1.5" marker-end="url(#arr)" />
+              <line x1="744" y1="168" x2="779" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
+              <line x1="908" y1="168" x2="939" y2="168" stroke="var(--ink-muted)" stroke-width="1.7" marker-end="url(#arr)" />
+
+              <!-- Recurrent Loop Back Arrow -->
+              <path d="M 845 128 L 845 86 L 550 86 L 550 111" fill="none" stroke="var(--accent)" stroke-width="1.9" marker-end="url(#arrBlue)" />
+              <text x="698" y="78" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" fill="var(--accent)">Continue if CDF &lt; q  (r = 0 → 1 → 2)</text>
+
+              <!-- CSA2 KV Read/Write Arrows -->
+              <line x1="536" y1="244" x2="536" y2="283" stroke="var(--violet)" stroke-width="1.7" marker-end="url(#arr)" />
+              <line x1="584" y1="286" x2="584" y2="247" stroke="var(--violet)" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arr)" />
+              <text x="488" y="274" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--violet)">Write r=0 only</text>
+              <text x="594" y="274" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--violet)">Top-K Reindex r≥1</text>
+            </svg>
+          </div>
+
+          <div class="grid-3" style="margin-top:18px;">
+            <div class="formula-box">
+              <strong>Depth-V2 Anchor Mix:</strong><br/>
+              h_in^(r) = (1 - σ(α))·h_out^(r-1) + σ(α)·h_anchor<br/>
+              4 + 20×3 + 4 = 68 layers (+11.88M adapters)
+            </div>
+            <div class="formula-box">
+              <strong>CSA2 + Packed FP4 (g=16):</strong><br/>
+              3.00× (cross-loop) × 3.556× (FP4) = 10.667× KV<br/>
+              K=1024 sparse · L0↔L1 Jaccard = 0.472
+            </div>
+            <div class="formula-box">
+              <strong>Engram Re-Gating (512M):</strong><br/>
+              α_t^(r) = σ(⟨Norm(W_q h_t^(r)), Norm(W_k e_t)⟩ / √d)<br/>
+              h_t^(r) ← h_t^(r) + W_out(ShortConv(α_t^(r)·W_v e_t))
+            </div>
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 
-      <!-- Section 3: Depth Scaling & Interactive Pareto -->
+  <!-- Section 3: Depth Scaling & Interactive Pareto -->
   <section id="pareto">
     <div class="container">
-      <div class="section-eyebrow">03 · Adaptive Speed</div>
-      <h2 class="section-title">Spend Extra Loops Only on Hard Tokens</h2>
+      <div class="section-eyebrow">03 · Adaptive Early-Exit</div>
+      <h2 class="section-title">Ouro Early-Exit: 2.55× Faster Than Fixed 3-Loop Inference</h2>
       <p class="section-lead">
-        Not every token needs 68 layers of thinking. After freezing the whole model, we train a tiny <code>1,025</code>-parameter exit gate that lets easy tokens exit after Loop 1 while hard reasoning tokens keep looping—delivering up to <strong>2.55× real wall-clock speedup</strong> on H200.
+        Not every word needs 68 layers of compute. After freezing the trained model, we calibrate a tiny <code>1,025</code>-parameter exit gate that stops easy tokens after Loop 1 while keeping hard reasoning tokens looping—delivering up to <strong>2.55× faster decoding compared with always running all 3 loops</strong> (on H200 at 2K context, <code>90.9</code> vs. <code>35.6 tok/s</code>).
       </p>
 
       <!-- Interactive Pareto Explorer -->
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">Interactive H200 Adaptive Early-Exit Pareto Explorer (20B Post-RL Flagship)</h3>
-            <p class="panel-subtitle">Select a CDF threshold <code>q</code> to inspect measured H200 CUDA-Graph throughput, loop exit fractions, and GSM8K Think-2048 accuracy.</p>
+            <h3 class="panel-title">Interactive H200 Early-Exit Explorer (20B-Token Final Model)</h3>
+            <p class="panel-subtitle">Pick a confidence threshold <code>q</code> to inspect measured H200 speed (vs. fixed 3-loop inference), loop exit rates, and GSM8K math accuracy.</p>
           </div>
           <div class="tabs" id="qTabs">
-            <button class="tab-btn active" data-q="0.5" type="button">q = 0.50 (Fastest)</button>
+            <button class="tab-btn active" data-q="0.5" type="button">q = 0.50 (Fastest · 2.55×)</button>
             <button class="tab-btn" data-q="0.7" type="button">q = 0.70 (Balanced)</button>
-            <button class="tab-btn" data-q="0.85" type="button">q = 0.85 (Conservative)</button>
-            <button class="tab-btn" data-q="1.0" type="button">q = 1.00 (Fixed R=3)</button>
+            <button class="tab-btn" data-q="0.85" type="button">q = 0.85 (Thorough)</button>
+            <button class="tab-btn" data-q="1.0" type="button">q = 1.00 (Always 3 Loops)</button>
           </div>
         </div>
 
@@ -1441,27 +1469,27 @@
           <div class="mini-stat">
             <div class="lbl">H200 Decode (B=1, L=2K)</div>
             <div class="val" id="pSpeed2k">90.9 tok/s</div>
-            <div class="sub" id="pSpeed2kSub">11.00 ms/step · <strong>2.55×</strong> vs R=3</div>
+            <div class="sub" id="pSpeed2kSub">11.0 ms/tok · <strong>2.55×</strong> vs. fixed 3-loop</div>
           </div>
           <div class="mini-stat">
             <div class="lbl">H200 Decode (B=1, L=8K)</div>
             <div class="val" id="pSpeed8k">48.5 tok/s</div>
-            <div class="sub" id="pSpeed8kSub">20.63 ms/step · <strong>1.33×</strong> vs R=3</div>
+            <div class="sub" id="pSpeed8kSub">20.6 ms/tok · <strong>1.33×</strong> vs. fixed 3-loop</div>
           </div>
           <div class="mini-stat">
-            <div class="lbl">GSM8K Think-2048 Acc</div>
-            <div class="val" id="pGsmAcc">51.63%</div>
-            <div class="sub" id="pGsmSub">1.215 avg loops/tok · 513.9 tok/s</div>
+            <div class="lbl">GSM8K Math (Think-2048)</div>
+            <div class="val" id="pGsmAcc">51.6%</div>
+            <div class="sub" id="pGsmSub">1.22 avg loops/tok (beats 51.2% fixed 3-loop)</div>
           </div>
           <div class="mini-stat">
             <div class="lbl">Peak VRAM (2K / 8K)</div>
             <div class="val" id="pVram">2.81 / 5.73 GB</div>
-            <div class="sub" id="pParity">Parity Gate q=0.7: diff=0.0, top1=100%</div>
+            <div class="sub" id="pParity">CUDA-Graph exact match vs. eager (100% top-1)</div>
           </div>
         </div>
 
         <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:600;color:var(--ink);">Per-Token Loop Exit Distribution (GSM8K Think-2048, n = 1,319)</span>
+          <span style="font-size:0.82rem;font-weight:600;color:var(--ink);">Share of Tokens Exiting at Each Loop (GSM8K Math, n = 1,319)</span>
           <span style="font-family:var(--mono);font-size:0.78rem;color:var(--ink-muted);" id="pExitSummary">Loop 1: 83.1% · Loop 2: 12.2% · Loop 3: 4.6%</span>
         </div>
         <div class="stacked-bar" aria-label="Loop exit distribution">
@@ -1469,196 +1497,188 @@
           <div class="stacked-seg" id="segL2" style="width:12.2%;background:var(--accent);">L2 12%</div>
           <div class="stacked-seg" id="segL3" style="width:4.7%;background:var(--violet);">L3</div>
         </div>
-
-        <!-- Full Pareto Speed Table -->
-        <div class="table-wrap" style="margin-top:22px;">
-          <table>
-            <thead>
-              <tr>
-                <th>Threshold</th>
-                <th class="num">B=1, L=2K (tok/s)</th>
-                <th class="num">Speedup (2K)</th>
-                <th class="num">B=1, L=8K (tok/s)</th>
-                <th class="num">Speedup (8K)</th>
-                <th class="num">B=8, L=8K (tok/s)</th>
-                <th class="num">GSM8K Acc (avg loops)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="highlight-row">
-                <td><code>q = 0.50</code></td>
-                <td class="num"><strong>90.89</strong> (11.0 ms)</td>
-                <td class="num"><span class="badge-win">2.55×</span></td>
-                <td class="num"><strong>48.48</strong> (20.6 ms)</td>
-                <td class="num"><span class="badge-win">1.33×</span></td>
-                <td class="num">280.15</td>
-                <td class="num"><strong>51.63%</strong> (1.215)</td>
-              </tr>
-              <tr>
-                <td><code>q = 0.70</code></td>
-                <td class="num">83.70 (11.9 ms)</td>
-                <td class="num"><span class="badge-accent">2.35×</span></td>
-                <td class="num">44.39 (22.5 ms)</td>
-                <td class="num">1.22×</td>
-                <td class="num">271.71</td>
-                <td class="num">49.96% (1.469)</td>
-              </tr>
-              <tr>
-                <td><code>q = 0.85</code></td>
-                <td class="num">76.68 (13.0 ms)</td>
-                <td class="num"><span class="badge-accent">2.15×</span></td>
-                <td class="num">40.74 (24.5 ms)</td>
-                <td class="num">1.12×</td>
-                <td class="num">270.63</td>
-                <td class="num">49.66% (1.797)</td>
-              </tr>
-              <tr>
-                <td><code>q = 1.00</code> (Fixed R=3)</td>
-                <td class="num">35.58 (28.1 ms)</td>
-                <td class="num">1.00×</td>
-                <td class="num">36.48 (27.4 ms)</td>
-                <td class="num">1.00×</td>
-                <td class="num">281.38</td>
-                <td class="num">51.18%* (3.000)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p style="font-size:0.78rem;color:var(--ink-muted);margin:10px 0 0;">*Fixed <code>R=3</code> GSM8K Think-2048 baseline measured in paired depth evaluation. Notice <code>q=0.50</code> strictly surpasses fixed <code>R=3</code> while executing <strong>2.47× fewer loops per token</strong>.</p>
       </div>
 
-      <!-- Paired R=1 / R=2 / R=3 Depth Scaling -->
-      <div class="panel" style="margin-top:20px;">
-        <div class="panel-header">
-          <div>
-            <h3 class="panel-title">Paired Forced-Depth Scaling (R=1 vs. R=2 vs. R=3)</h3>
-            <p class="panel-subtitle">Exact paired McNemar evaluations proving additional recurrent loops improve math reasoning on both 20B Post-RL and 6B Frozen-Core RL</p>
+      <!-- Collapsible Technical Details: Full Speed Table + Paired Forced-Depth Scaling -->
+      <details class="deep-dive">
+        <summary>Technical details: Full H200 throughput table &amp; paired R=1 → R=3 depth-scaling tests (McNemar)</summary>
+        <div class="deep-dive-body">
+          <h3 class="panel-title" style="margin-bottom:10px;">Full H200 CUDA-Graph Speed &amp; Accuracy Sweep (20B-Token Final)</h3>
+          <div class="table-wrap" style="margin-bottom:22px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Threshold</th>
+                  <th class="num">B=1, L=2K (tok/s)</th>
+                  <th class="num">vs. Fixed R=3 (2K)</th>
+                  <th class="num">B=1, L=8K (tok/s)</th>
+                  <th class="num">vs. Fixed R=3 (8K)</th>
+                  <th class="num">B=8, L=8K (tok/s)</th>
+                  <th class="num">GSM8K Acc (avg loops)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight-row">
+                  <td><code>q = 0.50</code></td>
+                  <td class="num"><strong>90.9</strong> (11.0 ms)</td>
+                  <td class="num"><span class="badge-win">2.55×</span></td>
+                  <td class="num"><strong>48.5</strong> (20.6 ms)</td>
+                  <td class="num"><span class="badge-win">1.33×</span></td>
+                  <td class="num">280.2</td>
+                  <td class="num"><strong>51.6%</strong> (1.22)</td>
+                </tr>
+                <tr>
+                  <td><code>q = 0.70</code></td>
+                  <td class="num">83.7 (11.9 ms)</td>
+                  <td class="num"><span class="badge-accent">2.35×</span></td>
+                  <td class="num">44.4 (22.5 ms)</td>
+                  <td class="num">1.22×</td>
+                  <td class="num">271.7</td>
+                  <td class="num">50.0% (1.47)</td>
+                </tr>
+                <tr>
+                  <td><code>q = 0.85</code></td>
+                  <td class="num">76.7 (13.0 ms)</td>
+                  <td class="num"><span class="badge-accent">2.15×</span></td>
+                  <td class="num">40.7 (24.5 ms)</td>
+                  <td class="num">1.12×</td>
+                  <td class="num">270.6</td>
+                  <td class="num">49.7% (1.80)</td>
+                </tr>
+                <tr>
+                  <td><code>q = 1.00</code> (Fixed R=3)</td>
+                  <td class="num">35.6 (28.1 ms)</td>
+                  <td class="num">1.00×</td>
+                  <td class="num">36.5 (27.4 ms)</td>
+                  <td class="num">1.00×</td>
+                  <td class="num">281.4</td>
+                  <td class="num">51.2%* (3.00)</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
-        </div>
 
-        <div class="grid-2">
-          <div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Model &amp; Benchmark Slice</th>
-                    <th class="num">R=1</th>
-                    <th class="num">R=2</th>
-                    <th class="num">R=3</th>
-                    <th class="num">Best Δ vs R=1</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr class="highlight-row">
-                    <td><strong>20B Post-RL · MATH-500 No-Think</strong></td>
-                    <td class="num">33.00%</td>
-                    <td class="num">32.00%</td>
-                    <td class="num"><strong>34.80%</strong></td>
-                    <td class="num"><span class="badge-win">+1.80%</span></td>
-                  </tr>
-                  <tr class="highlight-row">
-                    <td><strong>20B Post-RL · MATH-500 Think-2048</strong></td>
-                    <td class="num">28.40%</td>
-                    <td class="num">28.80%</td>
-                    <td class="num"><strong>29.60%</strong></td>
-                    <td class="num"><span class="badge-win">+1.20%</span></td>
-                  </tr>
-                  <tr>
-                    <td>20B Post-RL · GSM8K No-Think</td>
-                    <td class="num">51.63%</td>
-                    <td class="num"><strong>52.99%</strong></td>
-                    <td class="num">52.24%</td>
-                    <td class="num"><span class="badge-win">+1.36%</span></td>
-                  </tr>
-                  <tr>
-                    <td>6B Frozen-Core RL (1.8e-5) · GSM8K NT</td>
-                    <td class="num">55.95%</td>
-                    <td class="num"><strong>58.45%</strong></td>
-                    <td class="num">57.62%</td>
-                    <td class="num"><span class="badge-win">+2.50%</span></td>
-                  </tr>
-                  <tr>
-                    <td>6B Frozen-Core RL (1.8e-5) · MATH-500 NT</td>
-                    <td class="num">30.80%</td>
-                    <td class="num">31.00%</td>
-                    <td class="num"><strong>32.80%</strong></td>
-                    <td class="num"><span class="badge-win">+2.00%</span></td>
-                  </tr>
-                  <tr>
-                    <td>6B Local-KV Refresh · Pooled MATH-500 (n=1,000)</td>
-                    <td class="num">26.90%</td>
-                    <td class="num"><strong>30.50%</strong></td>
-                    <td class="num">29.80%</td>
-                    <td class="num"><span class="badge-win">+3.60% (p=.0055)</span></td>
-                  </tr>
-                </tbody>
-              </table>
+          <h3 class="panel-title" style="margin-bottom:4px;">Paired Forced-Depth Scaling (R=1 vs. R=2 vs. R=3)</h3>
+          <p class="panel-subtitle" style="margin:0 0 14px;">Exact paired McNemar evaluations confirming extra recurrent loops raise math accuracy on both the 20B-token final model and 6B-token RL studies.</p>
+
+          <div class="grid-2">
+            <div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Model &amp; Benchmark Slice</th>
+                      <th class="num">R=1</th>
+                      <th class="num">R=2</th>
+                      <th class="num">R=3</th>
+                      <th class="num">Best Δ vs. R=1</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="highlight-row">
+                      <td><strong>20B-tok Final · MATH-500 No-Think</strong></td>
+                      <td class="num">33.0%</td>
+                      <td class="num">32.0%</td>
+                      <td class="num"><strong>34.8%</strong></td>
+                      <td class="num"><span class="badge-win">+1.8 pts</span></td>
+                    </tr>
+                    <tr class="highlight-row">
+                      <td><strong>20B-tok Final · MATH-500 Think-2048</strong></td>
+                      <td class="num">28.4%</td>
+                      <td class="num">28.8%</td>
+                      <td class="num"><strong>29.6%</strong></td>
+                      <td class="num"><span class="badge-win">+1.2 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>20B-tok Final · GSM8K No-Think</td>
+                      <td class="num">51.6%</td>
+                      <td class="num"><strong>53.0%</strong></td>
+                      <td class="num">52.2%</td>
+                      <td class="num"><span class="badge-win">+1.4 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>6B-tok Frozen-Core RL · GSM8K NT</td>
+                      <td class="num">56.0%</td>
+                      <td class="num"><strong>58.5%</strong></td>
+                      <td class="num">57.6%</td>
+                      <td class="num"><span class="badge-win">+2.5 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>6B-tok Frozen-Core RL · MATH-500 NT</td>
+                      <td class="num">30.8%</td>
+                      <td class="num">31.0%</td>
+                      <td class="num"><strong>32.8%</strong></td>
+                      <td class="num"><span class="badge-win">+2.0 pts</span></td>
+                    </tr>
+                    <tr>
+                      <td>6B-tok Local-KV · Pooled MATH-500 (n=1,000)</td>
+                      <td class="num">26.9%</td>
+                      <td class="num"><strong>30.5%</strong></td>
+                      <td class="num">29.8%</td>
+                      <td class="num"><span class="badge-win">+3.6 pts (p=.0055)</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          <!-- Clean Depth Scaling Line SVG -->
-          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:18px;">
-            <div style="font-size:0.82rem;font-weight:600;margin-bottom:10px;color:var(--ink);">MATH-500 Accuracy vs. Recurrent Depth (20B Post-RL Flagship)</div>
-            <svg viewBox="0 0 420 215" width="100%" height="auto" role="img" aria-label="MATH-500 accuracy across R=1, R=2, R=3">
-              <!-- Gridlines (26% to 36%) -->
-              <line x1="48" y1="25" x2="395" y2="25" stroke="var(--border)" stroke-dasharray="3 3" />
-              <line x1="48" y1="65" x2="395" y2="65" stroke="var(--border)" stroke-dasharray="3 3" />
-              <line x1="48" y1="105" x2="395" y2="105" stroke="var(--border)" stroke-dasharray="3 3" />
-              <line x1="48" y1="145" x2="395" y2="145" stroke="var(--border)" stroke-dasharray="3 3" />
-              <line x1="48" y1="185" x2="395" y2="185" stroke="var(--border-strong)" />
+            <!-- Clean Depth Scaling Line SVG -->
+            <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:18px;">
+              <div style="font-size:0.82rem;font-weight:600;margin-bottom:10px;color:var(--ink);">MATH-500 Accuracy vs. Loop Depth (20B-Token Final)</div>
+              <svg viewBox="0 0 420 215" width="100%" height="auto" role="img" aria-label="MATH-500 accuracy across R=1, R=2, R=3">
+                <line x1="48" y1="25" x2="395" y2="25" stroke="var(--border)" stroke-dasharray="3 3" />
+                <line x1="48" y1="65" x2="395" y2="65" stroke="var(--border)" stroke-dasharray="3 3" />
+                <line x1="48" y1="105" x2="395" y2="105" stroke="var(--border)" stroke-dasharray="3 3" />
+                <line x1="48" y1="145" x2="395" y2="145" stroke="var(--border)" stroke-dasharray="3 3" />
+                <line x1="48" y1="185" x2="395" y2="185" stroke="var(--border-strong)" />
 
-              <!-- Y labels -->
-              <text x="40" y="29" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">36%</text>
-              <text x="40" y="69" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">34%</text>
-              <text x="40" y="109" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">32%</text>
-              <text x="40" y="149" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">30%</text>
-              <text x="40" y="189" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">28%</text>
+                <text x="40" y="29" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">36%</text>
+                <text x="40" y="69" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">34%</text>
+                <text x="40" y="109" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">32%</text>
+                <text x="40" y="149" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">30%</text>
+                <text x="40" y="189" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="var(--ink-muted)">28%</text>
 
-              <!-- X labels -->
-              <text x="90" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 1</text>
-              <text x="220" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 2</text>
-              <text x="350" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 3</text>
+                <text x="90" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 1</text>
+                <text x="220" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 2</text>
+                <text x="350" y="204" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" fill="var(--ink)">R = 3</text>
 
-              <!-- Dense R=1 Reference Line (33.2%) => y = 25 + (36-33.2)*20 = 81 -->
-              <line x1="48" y1="81" x2="395" y2="81" stroke="var(--slate)" stroke-width="1.3" stroke-dasharray="6 4" />
-              <text x="392" y="76" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--slate)">Dense R=1 (33.2%)</text>
+                <line x1="48" y1="81" x2="395" y2="81" stroke="var(--slate)" stroke-width="1.3" stroke-dasharray="6 4" />
+                <text x="392" y="76" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="9.5" fill="var(--slate)">6B-tok Std 0.6B (33.2%)</text>
 
-              <!-- No-Think: 33.0 (y=85), 32.0 (y=105), 34.8 (y=49) -->
-              <polyline points="90,85 220,105 350,49" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-              <circle cx="90" cy="85" r="5" fill="var(--accent)" />
-              <circle cx="220" cy="105" r="5" fill="var(--accent)" />
-              <circle cx="350" cy="49" r="6" fill="var(--accent)" />
-              <text x="90" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--accent)">33.0%</text>
-              <text x="220" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--accent)">32.0%</text>
-              <text x="350" y="38" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="var(--accent)">34.8% (+1.8%)</text>
+                <polyline points="90,85 220,105 350,49" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="90" cy="85" r="5" fill="var(--accent)" />
+                <circle cx="220" cy="105" r="5" fill="var(--accent)" />
+                <circle cx="350" cy="49" r="6" fill="var(--accent)" />
+                <text x="90" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--accent)">33.0%</text>
+                <text x="220" y="121" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--accent)">32.0%</text>
+                <text x="350" y="38" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="var(--accent)">34.8% (+1.8 pts)</text>
 
-              <!-- Think-2048: 28.4 (y=177), 28.8 (y=169), 29.6 (y=153) -->
-              <polyline points="90,177 220,169 350,153" fill="none" stroke="var(--emerald)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-              <circle cx="90" cy="177" r="5" fill="var(--emerald)" />
-              <circle cx="220" cy="169" r="5" fill="var(--emerald)" />
-              <circle cx="350" cy="153" r="6" fill="var(--emerald)" />
-              <text x="90" y="167" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--emerald)">28.4%</text>
-              <text x="220" y="160" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--emerald)">28.8%</text>
-              <text x="350" y="143" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="var(--emerald)">29.6% (+1.2%)</text>
-            </svg>
-            <div style="display:flex;gap:16px;font-size:0.76rem;color:var(--ink-secondary);margin-top:6px;">
-              <span><span class="swatch" style="background:var(--accent);margin-right:5px;"></span>No-Think (cap=1024)</span>
-              <span><span class="swatch" style="background:var(--emerald);margin-right:5px;"></span>Think (cap=2048)</span>
+                <polyline points="90,177 220,169 350,153" fill="none" stroke="var(--emerald)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="90" cy="177" r="5" fill="var(--emerald)" />
+                <circle cx="220" cy="169" r="5" fill="var(--emerald)" />
+                <circle cx="350" cy="153" r="6" fill="var(--emerald)" />
+                <text x="90" y="167" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--emerald)">28.4%</text>
+                <text x="220" y="160" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="var(--emerald)">28.8%</text>
+                <text x="350" y="143" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="var(--emerald)">29.6% (+1.2 pts)</text>
+              </svg>
+              <div style="display:flex;gap:16px;font-size:0.76rem;color:var(--ink-secondary);margin-top:6px;">
+                <span><span class="swatch" style="background:var(--accent);margin-right:5px;"></span>No-Think (cap=1024)</span>
+                <span><span class="swatch" style="background:var(--emerald);margin-right:5px;"></span>Think (cap=2048)</span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </details>
     </div>
   </section>
 
   <!-- Section 4: Long Context, CSA2 & Triton FP4 -->
   <section id="long-context">
     <div class="container">
-      <div class="section-eyebrow">04 · Memory Efficiency &amp; Long Context</div>
-      <h2 class="section-title">10.67× KV Compression With 100% Passkey Retrieval</h2>
+      <div class="section-eyebrow">04 · CSA2 &amp; FP4 Memory</div>
+      <h2 class="section-title">10.7× Core KV Compression With 100% Passkey Retrieval (8K–16K)</h2>
       <p class="section-lead">
-        Cross-loop KV sharing prevents 3× cache blowup across recurrent passes, while our fused Triton E2M1/E4M3 group-16 FP4 kernel achieves <strong>bit-exact parity</strong> with STE fake-quantization (<code>max_abs_diff = 0.0</code>) at <strong>805.1 GB/s</strong>.
+        Cross-loop KV sharing eliminates the 3× conversation-memory overhead of looping, and 4-bit FP4 packing shrinks the shared core cache another 3.56×—preserving <strong>10/10 exact passkey retrieval</strong> across 8K and 16K contexts with exact numerical parity between training and our fused Triton inference kernel.
       </p>
 
       <div class="grid-2">
@@ -1666,10 +1686,10 @@
         <div class="panel">
           <div class="panel-header" style="margin-bottom:16px;">
             <div>
-              <h3 class="panel-title">Multi-Depth FP4 Needle-in-a-Haystack (10/10 Exact Match)</h3>
-              <p class="panel-subtitle">Evaluated in full <code>sparse_fp4</code> mode (10.67× compressed global KV)</p>
+              <h3 class="panel-title">Needle-in-a-Haystack Retrieval (10/10 Exact Match)</h3>
+              <p class="panel-subtitle">Finding a hidden 5-digit passkey at 5 depths under 10.7× compressed FP4 KV</p>
             </div>
-            <span class="pill emerald">100.0% Exact</span>
+            <span class="pill emerald">100% Exact</span>
           </div>
 
           <div class="niah-grid">
@@ -1694,125 +1714,128 @@
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
 
-            <div class="niah-row-lbl">8K Post-RL</div>
+            <div class="niah-row-lbl">8K Final</div>
             <div class="niah-cell">100%<small>nll .073</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
 
-            <div class="niah-row-lbl">16K Post-RL</div>
+            <div class="niah-row-lbl">16K Final</div>
             <div class="niah-cell">100%<small>nll .088</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
             <div class="niah-cell">100%<small>pass</small></div>
           </div>
-          <p style="font-size:0.79rem;color:var(--ink-muted);margin:14px 0 0;">Both Pre-RL and Post-RL 20B flagships retrieve every 5-digit passkey across all 5 depths at 8K and 16K context. Pre-RL 16K mean passkey NLL (<strong>0.0275</strong>) is nearly 4× sharper than the 6B Looped reference (0.1056).</p>
+          <p style="font-size:0.79rem;color:var(--ink-muted);margin:14px 0 0;">Both 20B-token checkpoints recover every passkey at 8K and 16K context. Pre-RL 16K mean passkey loss (<strong>0.028</strong>) is nearly 4× sharper than the 6B-token looped reference (0.106).</p>
         </div>
 
         <!-- Memory Compression Breakdown -->
         <div class="panel">
           <div class="panel-header" style="margin-bottom:16px;">
             <div>
-              <h3 class="panel-title">Global KV Cache Footprint (20 Core Layers, L=8,192, R=3)</h3>
-              <p class="panel-subtitle">Exact measured PyTorch KV buffer allocation at <code>B=1, L=8,192</code></p>
+              <h3 class="panel-title">Core KV Cache Footprint (20 Core Layers, 8K Context, R=3)</h3>
+              <p class="panel-subtitle">Measured PyTorch GPU KV buffer allocation at <code>B=1, L=8,192</code></p>
             </div>
-            <span class="pill accent">10.667× Reduction</span>
+            <span class="pill accent">10.67× Smaller</span>
           </div>
 
           <div class="mem-row">
             <div class="mem-meta">
-              <span><strong>Naive Looped BF16 KV</strong> (3 independent loop caches)</span>
-              <span style="font-family:var(--mono);font-weight:600;">2,013.3 MB (1.00×)</span>
+              <span><strong>Naive Looped BF16 KV</strong> (3 separate loop caches)</span>
+              <span style="font-family:var(--mono);font-weight:600;">2,013 MB (1.0×)</span>
             </div>
             <div class="mem-track"><div class="mem-fill" style="width:100%;background:var(--slate);"></div></div>
           </div>
 
           <div class="mem-row">
             <div class="mem-meta">
-              <span><strong>CSA2 Cross-Loop Sharing (BF16)</strong> (Loop 0 Full → Loops 1–2 Reindex)</span>
-              <span style="font-family:var(--mono);font-weight:600;">671.1 MB (3.00×)</span>
+              <span><strong>CSA2 Cross-Loop Sharing (BF16)</strong> (Loop 1 writes → Loops 2–3 re-query)</span>
+              <span style="font-family:var(--mono);font-weight:600;">671 MB (3.0×)</span>
             </div>
             <div class="mem-track"><div class="mem-fill" style="width:33.3%;background:var(--violet);"></div></div>
           </div>
 
           <div class="mem-row">
             <div class="mem-meta">
-              <span><strong>CSA2 + Triton Packed FP4</strong> (E2M1 + E4M3 scale / 16 ch)</span>
-              <span style="font-family:var(--mono);font-weight:600;color:var(--emerald);">188.7 MB (10.67×)</span>
+              <span><strong>CSA2 + Triton Packed FP4</strong> (4-bit values + group-16 scales)</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--emerald);">189 MB (10.7×)</span>
             </div>
             <div class="mem-track"><div class="mem-fill" style="width:9.375%;background:var(--emerald);"></div></div>
           </div>
 
-          <div class="formula-box" style="margin-top:18px;">
-            Triton FP4 Kernel Audit (20B Post-RL):<br/>
-            • max_abs_diff_vs_STE    = 0.00000000<br/>
-            • max_abs_diff_vs_torch  = 0.00000000<br/>
-            • unpack_latency         = 0.0534 ms (805.08 GB/s)<br/>
-            • cross_loop_jaccard     = 0.4719 (L0↔L1) · 0.9094 (L1↔L2)
-          </div>
+          <p style="font-size:0.82rem;color:var(--ink-secondary);margin:18px 0 0;">
+            In <code>llama.cpp</code>, combining CSA2 cross-loop sharing with quantized KV (<code>-ctk q8_0 -ctv q4_0</code>) brings total memory across all 28 layers to <strong>~805 MB at 16K context</strong> (49.2 GB per 1M tokens).
+          </p>
         </div>
       </div>
 
-      <!-- 2x2 De-confounded Ablation Matrix (Collapsible Deep Dive) -->
+      <!-- Collapsible Technical Details: Triton FP4 Audit + 2x2 CSA2 Ablation -->
       <details class="deep-dive">
-        <summary>Ablation Study: Why Joint Indexer Regularization Was Needed (6B Controlled Study)</summary>
+        <summary>Technical details: Triton FP4 kernel audit (805 GB/s, exact STE parity) &amp; 2×2 CSA2 ablation study</summary>
         <div class="deep-dive-body">
+          <div class="formula-box" style="margin-bottom:20px;">
+            Triton FP4 Kernel Audit (20B-token Final, E2M1/E4M3 group-16):<br/>
+            • max_abs_diff vs. STE fake-quant = 0.0 (bit-exact) &nbsp;·&nbsp; max_abs_diff vs. PyTorch ref = 0.0<br/>
+            • unpack latency = 0.053 ms (805.1 GB/s effective bandwidth) &nbsp;·&nbsp; cross-loop Top-K Jaccard = 0.472 (L0↔L1) · 0.909 (L1↔L2)
+          </div>
+
+          <h3 class="panel-title" style="margin-bottom:4px;">2×2 CSA2 Ablation Study (6B-Token Controlled Study)</h3>
           <p class="panel-subtitle" style="margin:0 0 14px;">Isolating Joint Indexer KL Regularization (<code>w=0.25</code>) vs. Local-KV Refresh (<code>csa2_refresh_local_kv</code>) before scaling to 20B tokens.</p>
           <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Ablation Cell (6B Controlled Study)</th>
-                <th>Joint KL</th>
-                <th>Local KV Refresh</th>
-                <th>Early Exit?</th>
-                <th class="num">8K KL (PT / SFT)</th>
-                <th class="num">8K / 16K / 32K RULER</th>
-                <th class="num">Avg RULER</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>1. Depth-V2 Baseline (Frozen Stage-2 Indexer)</td>
-                <td>No</td>
-                <td>No</td>
-                <td>Yes</td>
-                <td class="num">0.911 / 0.659</td>
-                <td class="num">84.4% / 71.9% / 34.4%</td>
-                <td class="num">63.6%</td>
-              </tr>
-              <tr>
-                <td>2. Post-Hoc Indexer (Frozen Backbone)</td>
-                <td>Post-hoc</td>
-                <td>No</td>
-                <td>Yes</td>
-                <td class="num">0.175 / 0.084</td>
-                <td class="num">75.0% / 65.6% / 21.9%</td>
-                <td class="num">54.2%</td>
-              </tr>
-              <tr class="highlight-row">
-                <td><strong>3. Joint KL Only (6B Reference Winner)</strong></td>
-                <td><strong>Yes (0.25)</strong></td>
-                <td>No</td>
-                <td><strong>Yes (100% KV-safe)</strong></td>
-                <td class="num"><strong>0.177 / 0.058</strong></td>
-                <td class="num">71.9% / <strong>75.0% / 50.0%</strong></td>
-                <td class="num"><span class="badge-win">65.6% (#1)</span></td>
-              </tr>
-              <tr>
-                <td>4. Joint KL + O(1) Local-KV Refresh</td>
-                <td>Yes (0.25)</td>
-                <td>Yes (W=256)</td>
-                <td>Fixed R=3 only</td>
-                <td class="num">0.179 / 0.059</td>
-                <td class="num">81.2% / 56.2% / 50.0%</td>
-                <td class="num">62.5%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Ablation Cell (6B-Token Controlled Study)</th>
+                  <th>Joint KL</th>
+                  <th>Local KV Refresh</th>
+                  <th>Early Exit?</th>
+                  <th class="num">8K KL (PT / SFT)</th>
+                  <th class="num">8K / 16K / 32K RULER</th>
+                  <th class="num">Avg RULER</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1. Depth-V2 Baseline (Frozen Stage-2 Indexer)</td>
+                  <td>No</td>
+                  <td>No</td>
+                  <td>Yes</td>
+                  <td class="num">0.911 / 0.659</td>
+                  <td class="num">84.4% / 71.9% / 34.4%</td>
+                  <td class="num">63.6%</td>
+                </tr>
+                <tr>
+                  <td>2. Post-Hoc Indexer (Frozen Backbone)</td>
+                  <td>Post-hoc</td>
+                  <td>No</td>
+                  <td>Yes</td>
+                  <td class="num">0.175 / 0.084</td>
+                  <td class="num">75.0% / 65.6% / 21.9%</td>
+                  <td class="num">54.2%</td>
+                </tr>
+                <tr class="highlight-row">
+                  <td><strong>3. Joint KL Only (6B-Token Winner)</strong></td>
+                  <td><strong>Yes (0.25)</strong></td>
+                  <td>No</td>
+                  <td><strong>Yes (100% KV-safe)</strong></td>
+                  <td class="num"><strong>0.177 / 0.058</strong></td>
+                  <td class="num">71.9% / <strong>75.0% / 50.0%</strong></td>
+                  <td class="num"><span class="badge-win">65.6% (#1)</span></td>
+                </tr>
+                <tr>
+                  <td>4. Joint KL + O(1) Local-KV Refresh</td>
+                  <td>Yes (0.25)</td>
+                  <td>Yes (W=256)</td>
+                  <td>Fixed R=3 only</td>
+                  <td class="num">0.179 / 0.059</td>
+                  <td class="num">81.2% / 56.2% / 50.0%</td>
+                  <td class="num">62.5%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </details>
     </div>
@@ -1821,39 +1844,39 @@
   <!-- Section 5: Training Pipeline & Compute Breakdown -->
   <section id="training">
     <div class="container">
-      <div class="section-eyebrow">05 · Training</div>
-      <h2 class="section-title">How We Trained It (4 Stages)</h2>
+      <div class="section-eyebrow">05 · Training Pipeline</div>
+      <h2 class="section-title">Four-Stage Upcycling Curriculum (~266 GPU-h Flagship)</h2>
       <p class="section-lead">
-        Turning on looping, sparse attention, and 4-bit KV all at once makes training unstable. Instead, we activated each mechanism one stage at a time on decontaminated Nemotron data—spending <strong>266 GPU-h</strong> on the final 20B flagship run (and 522 GPU-h on earlier 6B ablations and controls).
+        Turning on looping, sparse attention, and 4-bit KV simultaneously causes training instability. Instead, we activated one mechanism per stage on decontaminated Nemotron data—spending <strong>~266 GPU-h</strong> on the final 20B-token flagship run and <strong>~522 GPU-h</strong> on controlled 6B-token ablations and the matched standard Qwen3-0.6B baseline.
       </p>
 
       <div class="pipeline">
         <div class="stage-card">
           <span class="stage-tag">STAGE 1 · 20B TOKENS</span>
           <h4>Looping + Engram Pretraining</h4>
-          <p>Trained the 3-loop core and 512M Engram hash table on Nemotron web, math, and code data with standard dense attention.</p>
-          <div class="stage-stat">163.9 GPU-h · 0 NaNs<br/>Held-out PPL = 3.51 · R3 &gt; R1</div>
+          <p>Trained the 3-loop core and 512M Engram lookup table on Nemotron web, math, and code data with standard dense attention.</p>
+          <div class="stage-stat">~164 GPU-h · 0 NaNs<br/>Val PPL = 3.51 · R3 beats R1</div>
         </div>
 
         <div class="stage-card">
           <span class="stage-tag">STAGE 2 · 0.8B TOKENS</span>
           <h4>Cross-Loop Sparse KV (CSA2)</h4>
-          <p>Warmed up the lightweight Top-K token indexer, then switched Loops 2–3 to reuse Loop 1's KV cache with fresh sparse queries.</p>
-          <div class="stage-stat">30.6 GPU-h · 3× KV cut<br/>8K &amp; 16K NIAH 100%</div>
+          <p>Warmed up the lightweight top-K token indexer, then switched Loops 2–3 to re-query Loop 1's shared KV cache.</p>
+          <div class="stage-stat">~31 GPU-h · 3× KV cut<br/>8K &amp; 16K NIAH 100%</div>
         </div>
 
         <div class="stage-card">
           <span class="stage-tag">STAGE 3 · 0.95B TOKENS</span>
-          <h4>4-Bit KV QAT + Unified SFT</h4>
-          <p>Added 4-bit FP4 KV training during cooldown, followed by unified multi-turn chat, reasoning, coding, and tool-use SFT.</p>
-          <div class="stage-stat">51.0 GPU-h · 10.67× KV cut<br/>8K PPL 2.96 · BFCL 61.3%</div>
+          <h4>FP4 KV QAT + Unified SFT</h4>
+          <p>Added 4-bit FP4 KV quantization-aware training during cooldown, followed by unified multi-turn chat, code, and tool-use SFT.</p>
+          <div class="stage-stat">~51 GPU-h · 10.7× KV cut<br/>8K PPL 2.96 · BFCL 61.3%</div>
         </div>
 
         <div class="stage-card">
           <span class="stage-tag">STAGE 4 · RL + EARLY EXIT</span>
-          <h4>Dr. GRPO + Exit Calibration</h4>
-          <p>100 steps of math RL lifted coding (+5.5% HumanEval) &amp; 8K RULER (+15.6%); then a 250-step frozen-backbone pass calibrated early exit.</p>
-          <div class="stage-stat">20.5 GPU-h (incl. evals)<br/>HumanEval 47.6% · 2.55× speed</div>
+          <h4>Math RL + Exit Calibration</h4>
+          <p>100 steps of verifiable math RL lifted coding (+5.5 pts HumanEval) &amp; 8K RULER (+15.6 pts); a frozen-backbone pass calibrated early exit.</p>
+          <div class="stage-stat">~20 GPU-h (incl. evals)<br/>HumanEval 47.6% · 2.55× vs R=3</div>
         </div>
       </div>
 
@@ -1861,78 +1884,80 @@
       <div class="panel" style="margin-top:20px;">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">Compute Breakdown Across Full Research Campaign</h3>
-            <p class="panel-subtitle">End-to-end 20B flagship upcycling required <strong>266.01 GPU-h</strong>; the remaining <strong>522.01 GPU-h</strong> funded controlled 6B ablations and the iso-recipe Dense R=1 baseline.</p>
+            <h3 class="panel-title">Compute Budget: Flagship Run vs. Controlled Ablations</h3>
+            <p class="panel-subtitle">End-to-end 20B-token flagship training cost <strong>~266 GPU-h</strong>; <strong>~522 GPU-h</strong> funded 6B-token ablations and the matched standard Qwen3-0.6B baseline.</p>
           </div>
-          <span class="pill emerald">788.02 GPU-h Total (H200 / H100)</span>
+          <span class="pill emerald">~788 GPU-h Total (H200 / H100)</span>
         </div>
 
         <div class="stacked-bar" style="height:28px;margin-bottom:14px;">
-          <div class="stacked-seg" style="width:66.24%;background:var(--slate);" title="Controlled 6B Ablations &amp; Dense Control: 522.01 GPU-h">6B Ablations &amp; Controls: 522.0h</div>
-          <div class="stacked-seg" style="width:20.80%;background:var(--accent);" title="20B Stage 1 Pretraining: 163.88 GPU-h">20B S1: 163.9h</div>
-          <div class="stacked-seg" style="width:3.89%;background:var(--violet);" title="20B Stage 2 CSA2: 30.62 GPU-h">S2</div>
-          <div class="stacked-seg" style="width:6.48%;background:var(--emerald);" title="20B Stage 3 FP4 + Unified SFT: 51.04 GPU-h">S3: 51h</div>
-          <div class="stacked-seg" style="width:2.59%;background:var(--amber);" title="20B Stage 4 GRPO + Ouro + Evals: 20.47 GPU-h">S4</div>
+          <div class="stacked-seg" style="width:66.24%;background:var(--slate);" title="Controlled 6B-Token Ablations &amp; Standard Control: ~522 GPU-h">6B-tok Ablations &amp; Controls: ~522h</div>
+          <div class="stacked-seg" style="width:20.80%;background:var(--accent);" title="20B-Token Stage 1 Pretraining: ~164 GPU-h">20B-tok S1: ~164h</div>
+          <div class="stacked-seg" style="width:3.89%;background:var(--violet);" title="20B-Token Stage 2 CSA2: ~31 GPU-h">S2</div>
+          <div class="stacked-seg" style="width:6.48%;background:var(--emerald);" title="20B-Token Stage 3 FP4 + Unified SFT: ~51 GPU-h">S3: ~51h</div>
+          <div class="stacked-seg" style="width:2.59%;background:var(--amber);" title="20B-Token Stage 4 RL + Early-Exit + Evals: ~20 GPU-h">S4</div>
         </div>
 
         <div class="grid-3" style="margin-top:18px;">
           <div class="mini-stat">
-            <div class="lbl">20B Flagship End-to-End Cost</div>
-            <div class="val">266.01 GPU-h</div>
-            <div class="sub">Stages 1–4 combined (S1 163.9 + S2 30.6 + S3 51.0 + S4/Evals 20.5)</div>
+            <div class="lbl">20B-Token Flagship Cost</div>
+            <div class="val">~266 GPU-h</div>
+            <div class="sub">Stages 1–4 combined (164 + 31 + 51 + 20 GPU-h)</div>
           </div>
           <div class="mini-stat">
-            <div class="lbl">Controlled 6B Science + Dense Control</div>
-            <div class="val">522.01 GPU-h</div>
-            <div class="sub">Milestones 0–5, 2×2 CSA2 ablation, Frozen-Core RL, Iso-Recipe Dense R=1</div>
+            <div class="lbl">6B-Token Controls &amp; Ablations</div>
+            <div class="val">~522 GPU-h</div>
+            <div class="sub">Parity tests, 2×2 CSA2 ablation, RL studies, &amp; matched dense 0.6B control</div>
           </div>
           <div class="mini-stat">
-            <div class="lbl">Numerical Stability</div>
+            <div class="lbl">Training Stability</div>
             <div class="val">0 NaNs</div>
-            <div class="sub">Deterministic checkpoint resumption, NVML preflight checks, &amp; zero fallback drift</div>
+            <div class="sub">Hopper blockwise FP8 throughout with deterministic checkpoint resume</div>
           </div>
         </div>
       </div>
 
-      <!-- Key Takeaways -->
-      <div class="panel" style="margin-top:20px;">
-        <h3 class="panel-title" style="margin-bottom:14px;">Key Research Findings &amp; Lessons Learned</h3>
-        <div class="grid-2">
-          <div class="mini-stat">
-            <div class="lbl" style="color:var(--emerald);">1. Unified Multi-Turn SFT &gt; Model Souping</div>
-            <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Task-Arithmetic Souping of separate chat-reasoning and agentic-code SFT models degraded coding (HumanEval 32.3%, MBPP 32.7%) and GSM8K (35.1%). Jointly training on unified multi-turn SFT with QR special-token norm rescue lifted BFCL to <strong>61.25%</strong>, MBPP to <strong>48.64%</strong>, and HumanEval to <strong>42.07% → 47.56%</strong> simultaneously.</p>
-          </div>
-          <div class="mini-stat">
-            <div class="lbl" style="color:var(--accent);">2. Joint Indexer KL Unlocks Stable Sparse Reindex</div>
-            <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Freezing the CSA2 indexer during Stage 3 caused 8K KL drift to <code>0.911</code>. Jointly regularizing the indexer (<code>w=0.25</code>) dropped 8K KL by <strong>6.8×</strong> to <code>0.135 / 0.044</code>, enabling +3.13% Reindex-over-Reuse gains on 8K RULER and 100% 8K/16K FP4 NIAH.</p>
-          </div>
-          <div class="mini-stat">
-            <div class="lbl" style="color:var(--violet);">3. Depth-V2 Enables True Test-Time Compute Scaling</div>
-            <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Unshared per-loop norms + rank-16 LoRAs break weight-tied symmetry: Post-RL MATH-500 scales positively with depth in both No-Think (<code>33.0% → 34.8%</code>) and Think (<code>28.4% → 28.8% → 29.6%</code>), while Ouro early-exit recovers <strong>2.55×</strong> speed on easy tokens.</p>
-          </div>
-          <div class="mini-stat">
-            <div class="lbl" style="color:var(--amber);">4. Honest Trade-Offs Observed</div>
-            <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Unfrozen-core GRPO boosted HumanEval (+5.5%), 4p GPQA (+1.5%), and 8K RULER (+15.6%) but increased Think verbosity (52% cap-2048 truncation on MATH-500). Meanwhile, 8K-only Stage 2 generalizes to 16K single-needle NIAH (100%) but requires 16K/32K exposure for multi-key RULER beyond 8K.</p>
+      <!-- Collapsible Technical Details: Engineering Lessons -->
+      <details class="deep-dive">
+        <summary>Technical details: Key research findings (Unified SFT vs. souping, Joint Indexer KL, Depth-V2 &amp; trade-offs)</summary>
+        <div class="deep-dive-body">
+          <div class="grid-2">
+            <div class="mini-stat">
+              <div class="lbl" style="color:var(--emerald);">1. Unified Multi-Turn SFT &gt; Model Souping</div>
+              <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Task-Arithmetic Souping of separate chat-reasoning and agentic-code SFT runs degraded coding (HumanEval 32.3%, MBPP 32.7%) and GSM8K (35.1%). Jointly training on unified multi-turn SFT with QR special-token norm stabilization lifted BFCL to <strong>61.3%</strong>, MBPP to <strong>48.6%</strong>, and HumanEval to <strong>42.1% → 47.6%</strong> simultaneously.</p>
+            </div>
+            <div class="mini-stat">
+              <div class="lbl" style="color:var(--accent);">2. Joint Indexer KL Unlocks Stable Sparse Reindex</div>
+              <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Freezing the CSA2 indexer during Stage 3 caused 8K KL drift to <code>0.911</code>. Jointly regularizing the indexer (<code>w=0.25</code>) cut 8K KL by <strong>6.8×</strong> to <code>0.135 / 0.044</code>, enabling +3.1 pts Reindex-over-Reuse gains on 8K RULER and 100% 8K/16K FP4 NIAH.</p>
+            </div>
+            <div class="mini-stat">
+              <div class="lbl" style="color:var(--violet);">3. Depth-V2 Enables True Test-Time Depth Scaling</div>
+              <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Unshared per-loop norms + rank-16 LoRAs break weight-tied symmetry: Post-RL MATH-500 scales positively with depth in both No-Think (<code>33.0% → 34.8%</code>, +1.8 pts) and Think (<code>28.4% → 28.8% → 29.6%</code>, +1.2 pts), while Ouro early-exit recovers <strong>2.55×</strong> speed vs. fixed 3-loop on easy tokens.</p>
+            </div>
+            <div class="mini-stat">
+              <div class="lbl" style="color:var(--amber);">4. Honest Trade-Offs Observed</div>
+              <p style="margin:6px 0 0;font-size:0.85rem;color:var(--ink-secondary);">Unfrozen-core Dr. GRPO boosted HumanEval (+5.5 pts), 4-perm GPQA (+1.5 pts), and 8K RULER (+15.6 pts) but increased <code>&lt;think&gt;</code> length (52% hit a 2,048-token cap on MATH-500). Also, 8K-only Stage 2 generalizes to 16K single-needle NIAH (100%) but needs 16K/32K training for multi-key RULER past 8K.</p>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
     </div>
   </section>
 
-  <!-- Section 6: Local llama.cpp Port, Imatrix Quantization & Model Card -->
+  <!-- Section 6: Local llama.cpp Port & Imatrix Quantization -->
   <section id="quantization">
     <div class="container">
-      <div class="section-eyebrow">06 · Local Inference &amp; Imatrix GGUF Suite</div>
-      <h2 class="section-title">Native <code>llama.cpp</code> Port &amp; Quantization Ladder (Q8_0 → 1-Bit)</h2>
+      <div class="section-eyebrow">06 · llama.cpp &amp; GGUF Quantization</div>
+      <h2 class="section-title">Native <code>llama.cpp</code> Port &amp; 34-Variant Imatrix GGUF Sweep (Q8_0 → 1-Bit)</h2>
       <p class="section-lead">
-        We ported the full <code>qwen3looped</code> architecture (Depth-V2 looping, SplitMix64 Engram conditional memory, and Cross-Loop CSA2 KV sharing) to <a href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">llama.cpp</a> (<code>0.00006</code> mean KL / <code>99.5%</code> top-1 parity in BF16 vs. PyTorch) and benchmarked a full multi-domain imatrix ladder across <strong>34 GGUF variants</strong> on strictly disjoint WikiText-2, MBPP Code, and GSM8K Math/Think test splits.
+        We ported the full <code>qwen3looped</code> architecture (recurrent looping, Engram hash lookup, and Cross-Loop CSA2 KV sharing) natively to <a href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">llama.cpp</a> (matching PyTorch at <code>99.5%</code> top-1 / <code>0.00006</code> KL in BF16) and benchmarked <strong>34 quantized GGUF builds</strong> across held-out Wikipedia, MBPP Python, and GSM8K Math splits.
       </p>
 
       <div class="panel" style="margin-bottom:20px;">
         <div class="panel-header">
           <div>
-            <h3 class="panel-title">Imatrix GGUF Benchmarks (Q8_0 → 1-Bit / Ternary)</h3>
-            <p class="panel-subtitle">Imatrix cuts <code>Q4_K_M</code> KL nearly in half (<code>0.0667 → 0.0377</code>) and lifts <code>Q2_K</code> avg recovery by <strong>+23.4%</strong>. Quantizing the 512M Engram table to 4-bit (<code>Q4_K_M-imatrix-compact</code>, <strong>0.723 GB</strong>) hits <strong>95.2%</strong> avg recovery / <strong>90.5%</strong> top-1 with zero quality loss.</p>
+            <h3 class="panel-title">Multi-Domain Imatrix GGUF Benchmarks (Q8_0 → 1-Bit / Ternary)</h3>
+            <p class="panel-subtitle">Importance-matrix (imatrix) calibration cuts 4-bit <code>Q4_K_M</code> divergence nearly in half (<code>0.0667 → 0.0377</code> KL) and lifts <code>Q2_K</code> average recovery by <strong>+23.4 pts</strong>. Compressing the 512M Engram table from 8-bit to 4-bit (<code>Q4_K_M-imatrix-compact</code>, <strong>0.72 GB</strong>) saves 64 MB over standard <code>Q4_K_M-imatrix</code> (0.79 GB) with no extra quality drop—retaining <strong>95.2%</strong> of full-precision quality (<strong>90.5%</strong> top-1 match).</p>
           </div>
           <a class="pill emerald" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener" style="text-decoration:none;">Download GGUFs →</a>
         </div>
@@ -1944,90 +1969,127 @@
 
         <div class="grid-3" style="margin-top:18px;">
           <div class="mini-stat">
-            <div class="lbl">Best Overall Quality (GGUF)</div>
+            <div class="lbl">Best Overall Quality (8-Bit)</div>
             <div class="val">1.37 GB</div>
-            <div class="sub"><code>qwen3looped-Q8_0.gguf</code> (BF16 embd): <strong>0.0015</strong> KL · <strong>98.2%</strong> Top-1</div>
+            <div class="sub"><code>qwen3looped-Q8_0.gguf</code> (BF16 embd): <strong>0.0015</strong> KL · <strong>98.2%</strong> Top-1 match</div>
           </div>
           <div class="mini-stat">
-            <div class="lbl">Best Size/Quality Pareto</div>
-            <div class="val">0.723 GB</div>
-            <div class="sub"><code>Q4_K_M-imatrix-compact</code> (4-bit Engram): <strong>95.2%</strong> recovery · <strong>90.5%</strong> Top-1</div>
+            <div class="lbl">Recommended All-Rounder (4-Bit)</div>
+            <div class="val">0.72 GB</div>
+            <div class="sub"><code>Q4_K_M-imatrix-compact</code> (4-bit Engram): <strong>95.2%</strong> BF16 recovery · <strong>90.5%</strong> Top-1</div>
           </div>
           <div class="mini-stat">
-            <div class="lbl">Recommended KV Cache</div>
-            <div class="val">49.2 GB/1M</div>
-            <div class="sub"><code>-ctk q8_0 -ctv q4_0</code>: <strong>0.0043</strong> KL · <strong>96.6%</strong> Top-1 (~805 MB @ 16K)</div>
+            <div class="lbl">Recommended Local KV Cache</div>
+            <div class="val">~805 MB</div>
+            <div class="sub">At 16K context with <code>-ctk q8_0 -ctv q4_0</code> (49.2 GB/1M · <strong>96.6%</strong> Top-1)</div>
           </div>
         </div>
 
         <div class="formula-box" style="margin-top:16px;">
-          llama-server -m qwen3looped-Q8_0.gguf -c 16384 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --port 8001
+          llama-server -m qwen3looped-Q4_K_M-imatrix-compact.gguf -c 16384 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 --port 8001
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Section 7: Model Card & Artifacts -->
+  <!-- Section 7: Downloads & Model Card -->
   <section id="provenance">
     <div class="container">
-      <div class="section-eyebrow">07 · Model Card &amp; Artifacts</div>
-      <h2 class="section-title">Evaluated Checkpoints &amp; Open Repositories</h2>
+      <div class="section-eyebrow">07 · Downloads &amp; Model Card</div>
+      <h2 class="section-title">Open Weights, GGUFs, Training Code &amp; <code>llama.cpp</code> Port</h2>
       <p class="section-lead">
-        Weights, GGUFs, training/serving code, and the custom <code>llama.cpp</code> port are available across <a href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">GitHub</a>, <a href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">llama.cpp-qwen3-looped</a>, <a href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">HF Safetensors</a>, and <a href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;text-decoration:none;">HF GGUF</a>.
+        Everything is released publicly under open licenses—download ready-to-run GGUFs for local chat, full BF16 Safetensors for fine-tuning, or inspect the complete training and <code>llama.cpp</code> source code.
       </p>
 
-      <div class="panel">
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Model Checkpoint</th>
-                <th>Role</th>
-                <th>Key Verified Metrics</th>
-                <th>Configuration</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="highlight-row">
-                <td><code>stage4_20b_flagship_grpo_best_ouro.pt</code></td>
-                <td><strong>Final 20B Flagship</strong></td>
-                <td>8K PPL 2.98 · HumanEval 47.6% · BFCL 58.5% · MATH-500 NT 34.8% · H200 90.9 tok/s (2.55×)</td>
-                <td><code>R=3 Depth-V2 · CSA2 FP4 + Ouro</code></td>
-              </tr>
-              <tr>
-                <td><code>stage3b_20b_unified_flagship.pt</code></td>
-                <td>20B Pre-RL Unified SFT</td>
-                <td>8K PPL 2.96 · MBPP 48.6% · BFCL 61.3% · 8K/16K NIAH 100%/100% · KL 0.135/0.044</td>
-                <td><code>R=3 Depth-V2 · CSA2 FP4</code></td>
-              </tr>
-              <tr>
-                <td><code>stage4_20b_flagship_grpo_ouro.pt</code></td>
-                <td>20B Step-100 GRPO + Ouro</td>
-                <td>4-Perm GPQA 29.67% · Clean Format 73.4% · Ouro Hard-Easy Gap +0.122 (SFT)</td>
-                <td><code>R=3 Depth-V2 · Step-100 RL + Ouro</code></td>
-              </tr>
-              <tr>
-                <td><code>stage3b_depth_v2_jointkl_chat_reasoning.pt</code></td>
-                <td>6B Looped (Iso-Token Ref)</td>
-                <td>8K PPL 3.21 · 8K/16K/32K RULER 65.6% avg · 4p GPQA 30.30% · IFEval 44.9/56.8%</td>
-                <td><code>R=3 Depth-V2 · 6B + 16K/32K S2</code></td>
-              </tr>
-              <tr>
-                <td><code>stage3b_dense_r1_control.pt</code></td>
-                <td>Iso-Recipe Dense R=1 Control</td>
-                <td>8K PPL 3.60 · MMLU-Redux 51.04% · HumanEval 39.0% · MBPP 41.3% · BFCL 25.0%</td>
-                <td><code>Dense R=1 · Standard Attention</code></td>
-              </tr>
-            </tbody>
-          </table>
+      <div class="grid-2">
+        <div class="panel" style="margin:0;">
+          <div class="kpi-label" style="color:var(--emerald);margin-bottom:6px;">Local Inference (Hugging Face)</div>
+          <h3 class="panel-title" style="margin-bottom:6px;">Imatrix GGUF Suite (22 Files)</h3>
+          <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 14px;">Full BF16, <code>Q8_0</code> (1.37 GB), recommended <code>Q4_K_M-imatrix-compact</code> (0.72 GB), down to 1-bit <code>IQ1_S</code>, plus the multi-domain imatrix file.</p>
+          <a class="btn primary" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B-GGUF" target="_blank" rel="noopener">Open HF GGUF Repo →</a>
+        </div>
+
+        <div class="panel" style="margin:0;">
+          <div class="kpi-label" style="color:var(--accent);margin-bottom:6px;">PyTorch Weights (Hugging Face)</div>
+          <h3 class="panel-title" style="margin-bottom:6px;">Full BF16 Safetensors + Collection</h3>
+          <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 14px;">Bit-exact 2.26 GB <code>model.safetensors</code> export of the 20B-token final model with <code>config.json</code> and verbatim <code>Qwen3-0.6B-Base</code> tokenizer.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn" href="https://huggingface.co/amuhak/Qwen3-Looped-CSA2-Engram-0.6B" target="_blank" rel="noopener">HF Weights →</a>
+            <a class="btn" href="https://huggingface.co/collections/amuhak/qwen3-looped-csa2-engram-6b10d1ac691e569feb9dfe3d" target="_blank" rel="noopener">HF Collection →</a>
+          </div>
+        </div>
+
+        <div class="panel" style="margin:0;">
+          <div class="kpi-label" style="color:var(--violet);margin-bottom:6px;">Research &amp; Training (GitHub)</div>
+          <h3 class="panel-title" style="margin-bottom:6px;">Qwen3-Looped-CSA2-Engram</h3>
+          <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 14px;">Custom PyTorch architecture, Triton packed FP4 KV kernels, Stages 1–4 training scripts, Ouro early-exit calibration, and evaluation suite.</p>
+          <a class="btn" href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener">View Training Code →</a>
+        </div>
+
+        <div class="panel" style="margin:0;">
+          <div class="kpi-label" style="color:var(--amber);margin-bottom:6px;">C++ / CUDA Runtime (GitHub)</div>
+          <h3 class="panel-title" style="margin-bottom:6px;">llama.cpp-qwen3-looped</h3>
+          <p style="font-size:0.86rem;color:var(--ink-secondary);margin:0 0 14px;">Native <code>qwen3looped</code> port on the <code>qwen3-looped</code> branch supporting GGUF conversion, imatrix quantization, CSA2 KV sharing, and <code>llama-server</code>.</p>
+          <a class="btn" href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener">View llama.cpp Fork →</a>
         </div>
       </div>
+
+      <!-- Collapsible Technical Details: Evaluated Checkpoint Inventory -->
+      <details class="deep-dive">
+        <summary>Technical details: Evaluated checkpoint inventory &amp; raw artifact filenames</summary>
+        <div class="deep-dive-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Checkpoint</th>
+                  <th>Role</th>
+                  <th>Key Verified Metrics</th>
+                  <th>Configuration</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="highlight-row">
+                  <td><code>stage4_20b_flagship_grpo_best_ouro.pt</code></td>
+                  <td><strong>20B-Token Final (Public Release)</strong></td>
+                  <td>8K PPL 2.98 · HumanEval 47.6% · BFCL 58.5% · MATH-500 NT 34.8% · H200 90.9 tok/s (2.55× vs R=3)</td>
+                  <td><code>R=3 Depth-V2 · CSA2 FP4 + Ouro</code></td>
+                </tr>
+                <tr>
+                  <td><code>stage3b_20b_unified_flagship.pt</code></td>
+                  <td>20B-Token Pre-RL Unified SFT</td>
+                  <td>8K PPL 2.96 · MBPP 48.6% · BFCL 61.3% · 8K/16K NIAH 100%/100% · KL 0.135/0.044</td>
+                  <td><code>R=3 Depth-V2 · CSA2 FP4</code></td>
+                </tr>
+                <tr>
+                  <td><code>stage4_20b_flagship_grpo_ouro.pt</code></td>
+                  <td>20B-Token Step-100 GRPO + Ouro</td>
+                  <td>4-Perm GPQA 29.7% · Clean Format 73.4% · Ouro Hard-Easy Gap +0.122 (SFT)</td>
+                  <td><code>R=3 Depth-V2 · Step-100 RL + Ouro</code></td>
+                </tr>
+                <tr>
+                  <td><code>stage3b_depth_v2_jointkl_chat_reasoning.pt</code></td>
+                  <td>6B-Token Looped (Iso Control)</td>
+                  <td>8K PPL 3.21 · 8K/16K/32K RULER 65.6% avg · 4p GPQA 30.3% · IFEval 44.9/56.8%</td>
+                  <td><code>R=3 Depth-V2 · 6B-tok + 16K/32K S2</code></td>
+                </tr>
+                <tr>
+                  <td><code>stage3b_dense_r1_control.pt</code></td>
+                  <td>6B-Token Standard Qwen3-0.6B Control</td>
+                  <td>8K PPL 3.60 · MMLU-Redux 51.0% · HumanEval 39.0% · MBPP 41.3% · BFCL 25.0%</td>
+                  <td><code>Dense R=1 · Standard Attention</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
     </div>
   </section>
 
   <footer>
     <div class="container footer-inner">
-      <div><strong>Qwen3-Looped-CSA2-Engram</strong> · Technical Release Report · All metrics sourced directly from harvested JSON artifacts.</div>
+      <div><strong>Qwen3-Looped-CSA2-Engram</strong> · Open Release Report · All metrics verified from evaluation logs.</div>
       <div style="font-family:var(--mono);display:flex;gap:14px;flex-wrap:wrap;">
         <a href="https://github.com/amuhak/Qwen3-Looped-CSA2-Engram" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">GitHub</a>
         <a href="https://github.com/amuhak/llama.cpp-qwen3-looped" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;">llama.cpp</a>
@@ -2088,45 +2150,45 @@
       } catch (e) {}
     });
 
-    // Benchmark Data (100% verified from harvested JSONs)
+    // Benchmark Data (100% verified from harvested JSONs; all 0.6B-parameter models)
     const MODELS = [
-      { key: "rl20", label: "20B Post-RL", color: "var(--accent)" },
-      { key: "sft20", label: "20B Pre-RL", color: "var(--emerald)" },
-      { key: "trke", label: "6B Looped (Iso)", color: "var(--violet)" },
-      { key: "dense", label: "6B Dense R=1", color: "var(--slate)" },
+      { key: "rl20", label: "20B-tok Final", color: "var(--accent)" },
+      { key: "sft20", label: "20B-tok SFT", color: "var(--emerald)" },
+      { key: "trke", label: "6B-tok Looped", color: "var(--violet)" },
+      { key: "dense", label: "6B-tok Std 0.6B", color: "var(--slate)" },
     ];
 
     const BENCHMARKS = [
       {
-        name: "HumanEval", unit: "pass@1 ↑", cat: "code", max: 55, lowerBetter: false,
+        name: "HumanEval (Code)", unit: "pass@1 ↑", cat: "code", max: 55, lowerBetter: false,
         vals: { rl20: 47.56, sft20: 42.07, trke: 38.41, dense: 39.02 }
       },
       {
-        name: "MBPP", unit: "pass@1 ↑", cat: "code", max: 55, lowerBetter: false,
+        name: "MBPP (Code)", unit: "pass@1 ↑", cat: "code", max: 55, lowerBetter: false,
         vals: { rl20: 43.97, sft20: 48.64, trke: 38.52, dense: 41.25 }
       },
       {
-        name: "BFCL v3 AST", unit: "overall ↑", cat: "code", max: 70, lowerBetter: false,
+        name: "BFCL v3 (Tools)", unit: "overall ↑", cat: "code", max: 70, lowerBetter: false,
         vals: { rl20: 58.50, sft20: 61.25, trke: 25.00, dense: 25.00 }
       },
       {
-        name: "MATH-500 (No-Think)", unit: "cap=1024 ↑", cat: "reason", max: 42, lowerBetter: false,
+        name: "MATH-500 (Math)", unit: "no-think ↑", cat: "reason", max: 42, lowerBetter: false,
         vals: { rl20: 34.80, sft20: null, trke: 31.80, dense: 33.60 }
       },
       {
-        name: "GPQA-Diamond (4-Perm)", unit: "792 evals ↑", cat: "reason", max: 36, lowerBetter: false,
+        name: "GPQA (Science)", unit: "4-perm ↑", cat: "reason", max: 36, lowerBetter: false,
         vals: { rl20: 29.17, sft20: 27.65, trke: 30.30, dense: 27.53 }
       },
       {
-        name: "MMLU-Redux-2.0", unit: "5,431 items ↑", cat: "reason", max: 60, lowerBetter: false,
+        name: "MMLU-Redux (Trivia)", unit: "5.4K items ↑", cat: "reason", max: 60, lowerBetter: false,
         vals: { rl20: 48.02, sft20: 47.67, trke: 50.01, dense: 51.04 }
       },
       {
-        name: "8K Pretrain Val PPL", unit: "FP4 PPL ↓", cat: "longctx", max: 4.0, lowerBetter: true,
+        name: "8K Val Perplexity", unit: "error ↓", cat: "longctx", max: 4.0, lowerBetter: true,
         vals: { rl20: 2.98, sft20: 2.96, trke: 3.21, dense: 3.60 }
       },
       {
-        name: "8K RULER (Reindex)", unit: "sparse_fp4 ↑", cat: "longctx", max: 85, lowerBetter: false,
+        name: "8K RULER (Docs)", unit: "FP4 sparse ↑", cat: "longctx", max: 85, lowerBetter: false,
         vals: { rl20: 68.75, sft20: 53.13, trke: 71.88, dense: null }
       }
     ];
@@ -2199,30 +2261,30 @@
     // Interactive Pareto Explorer
     const PARETO = {
       "0.5": {
-        s2k: "90.9 tok/s", s2kSub: "11.00 ms/step · <strong>2.55×</strong> speedup vs R=3",
-        s8k: "48.5 tok/s", s8kSub: "20.63 ms/step · <strong>1.33×</strong> speedup vs R=3",
-        gsm: "51.63%", gsmSub: "1.215 avg loops/tok · 513.9 tok/s (beats R=3!)",
+        s2k: "90.9 tok/s", s2kSub: "11.0 ms/tok · <strong>2.55×</strong> vs. fixed 3-loop",
+        s8k: "48.5 tok/s", s8kSub: "20.6 ms/tok · <strong>1.33×</strong> vs. fixed 3-loop",
+        gsm: "51.6%", gsmSub: "1.22 avg loops/tok (beats 51.2% fixed 3-loop)",
         vram: "2.81 / 5.73 GB",
         fracs: [83.11, 12.24, 4.64]
       },
       "0.7": {
-        s2k: "83.7 tok/s", s2kSub: "11.95 ms/step · <strong>2.35×</strong> speedup vs R=3",
-        s8k: "44.4 tok/s", s8kSub: "22.53 ms/step · <strong>1.22×</strong> speedup vs R=3",
-        gsm: "49.96%", gsmSub: "1.469 avg loops/tok · 468.4 tok/s",
+        s2k: "83.7 tok/s", s2kSub: "11.9 ms/tok · <strong>2.35×</strong> vs. fixed 3-loop",
+        s8k: "44.4 tok/s", s8kSub: "22.5 ms/tok · <strong>1.22×</strong> vs. fixed 3-loop",
+        gsm: "50.0%", gsmSub: "1.47 avg loops/tok · 468 tok/s batched",
         vram: "2.81 / 5.73 GB",
         fracs: [64.73, 23.67, 11.60]
       },
       "0.85": {
-        s2k: "76.7 tok/s", s2kSub: "13.04 ms/step · <strong>2.15×</strong> speedup vs R=3",
-        s8k: "40.7 tok/s", s8kSub: "24.54 ms/step · <strong>1.12×</strong> speedup vs R=3",
-        gsm: "49.66%", gsmSub: "1.797 avg loops/tok · 428.9 tok/s",
+        s2k: "76.7 tok/s", s2kSub: "13.0 ms/tok · <strong>2.15×</strong> vs. fixed 3-loop",
+        s8k: "40.7 tok/s", s8kSub: "24.5 ms/tok · <strong>1.12×</strong> vs. fixed 3-loop",
+        gsm: "49.7%", gsmSub: "1.80 avg loops/tok · 429 tok/s batched",
         vram: "2.81 / 5.73 GB",
         fracs: [40.86, 38.59, 20.55]
       },
       "1.0": {
-        s2k: "35.6 tok/s", s2kSub: "28.10 ms/step · 1.00× baseline (Fixed R=3)",
-        s8k: "36.5 tok/s", s8kSub: "27.42 ms/step · 1.00× baseline (Fixed R=3)",
-        gsm: "51.18%", gsmSub: "3.000 loops/tok · paired fixed R=3 baseline",
+        s2k: "35.6 tok/s", s2kSub: "28.1 ms/tok · 1.00× baseline (always 3 loops)",
+        s8k: "36.5 tok/s", s8kSub: "27.4 ms/tok · 1.00× baseline (always 3 loops)",
+        gsm: "51.2%", gsmSub: "3.00 loops/tok · paired fixed 3-loop baseline",
         vram: "2.80 / 5.72 GB",
         fracs: [0.0, 0.0, 100.0]
       }
